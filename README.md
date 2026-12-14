@@ -36,19 +36,73 @@
 | `/search?q=` · `/lookbook` · `/about` | 검색 · 룩북 · 브랜드 소개 |
 | `/design-system.html` | 색상 · 글꼴 · 버튼 · 폼 · 카드 디자인 기준 |
 
-## 구조
+## 파일 구조
 ```
-src/main.tsx            시작점: 라우터 · 공통 스타일
-src/App.tsx             주소별 페이지 연결 (메인 외에는 필요할 때 불러옴)
-src/pages/              페이지 18개 (없는 주소 안내 포함)
-src/components/         헤더 · 푸터 · 상품 카드 · 입력칸 · 알림 등 공통 부품
-src/store/demoStore.ts  데모 저장소: 장바구니 · 관심상품 · 회원 · 주문 · 게시글 (useSyncExternalStore)
-src/data/               상품 · 게시판 데이터와 타입
-src/lib/                금액 · 날짜 형식, 폼 검사(useForm), 주소 모음
-src/styles/             색상 변수 · 공통 부품 · 페이지별 CSS
-public/                 디자인 가이드(design-system.html)와 그 페이지가 쓰는 CSS
-scripts/                배포용 404.html 만들기, GitHub Pages 미리보기 서버
+essaine-react/
+├─ .github/workflows/
+│  └─ deploy.yml          main에 올리면 빌드 후 GitHub Pages에 자동 배포
+├─ public/                빌드 때 그대로 복사되는 파일
+│  ├─ design-system.html  디자인 가이드 페이지
+│  └─ css/
+│     ├─ tokens.css       디자인 가이드용 색상·간격 변수
+│     └─ components.css   디자인 가이드용 공통 부품
+├─ scripts/
+│  ├─ spa-fallback.mjs    빌드 후 404.html 만들기 (깊은 주소 처리)
+│  └─ pages-preview.mjs   GitHub Pages처럼 미리 보는 서버
+├─ src/
+│  ├─ main.tsx            시작점: 라우터 · 공통 스타일 불러오기
+│  ├─ App.tsx             주소별 페이지 연결
+│  ├─ pages/              페이지 18개
+│  │  ├─ Home.tsx              메인
+│  │  ├─ ProductList.tsx       상품 목록
+│  │  ├─ ProductDetail.tsx     상품 상세
+│  │  ├─ Cart.tsx              장바구니
+│  │  ├─ Order.tsx             주문서
+│  │  ├─ OrderDone.tsx         주문 완료 · 상세
+│  │  ├─ Login.tsx             로그인 · 비회원 주문 조회
+│  │  ├─ Join.tsx              회원가입
+│  │  ├─ FindId.tsx            아이디 찾기
+│  │  ├─ FindPw.tsx            비밀번호 찾기
+│  │  ├─ MyPage.tsx            마이페이지
+│  │  ├─ Board.tsx             게시판 목록
+│  │  ├─ BoardRead.tsx         글 보기
+│  │  ├─ BoardWrite.tsx        글쓰기
+│  │  ├─ Search.tsx            검색
+│  │  ├─ Lookbook.tsx          룩북
+│  │  ├─ About.tsx             브랜드 소개
+│  │  └─ NotFound.tsx          없는 주소 안내
+│  ├─ components/         공통 부품 11개
+│  │  ├─ Layout.tsx · Header.tsx · Footer.tsx   화면 틀 · 헤더 · 푸터
+│  │  ├─ ProductCard.tsx · WishButton.tsx       상품 카드 · 하트 버튼
+│  │  ├─ Field.tsx · FindHead.tsx               입력칸 · 찾기 탭
+│  │  ├─ Steps.tsx · OrderItems.tsx             주문 단계 · 주문 상품 목록
+│  │  └─ Toast.tsx · Icons.tsx                  알림 · 아이콘
+│  ├─ store/
+│  │  ├─ demoStore.ts     장바구니 · 관심상품 · 회원 · 주문 · 게시글 저장소
+│  │  └─ toast.ts         알림 상태
+│  ├─ data/
+│  │  ├─ products.ts      상품 16종 · 예시 후기
+│  │  ├─ board.ts         공지 · 예시 Q&A
+│  │  ├─ boardPosts.ts    게시판 글 모으기
+│  │  └─ types.ts         데이터 타입
+│  ├─ lib/
+│  │  ├─ format.ts        금액 · 날짜 · 전화번호 형식
+│  │  ├─ routes.ts        주소 모음
+│  │  ├─ useForm.ts       폼 입력 · 검사
+│  │  ├─ useTitle.ts      브라우저 탭 제목
+│  │  └─ labels.ts        주문 상태 · 결제 수단 이름
+│  └─ styles/             CSS 14개
+│     ├─ tokens.css · components.css · layout.css   색상 변수 · 공통 부품 · 헤더/푸터
+│     └─ main · list · detail · cart · order · member · mypage · board · search · lookbook · about .css
+├─ index.html             앱이 들어갈 기본 HTML
+├─ package.json · package-lock.json   사용하는 프로그램 목록
+├─ tsconfig.json          TypeScript 설정
+├─ vite.config.ts         빌드 설정 (주소 /essaine/, 개발 서버 포트 5520)
+├─ README.md              프로젝트 설명
+└─ .gitignore             GitHub에 안 올릴 파일 목록
 ```
+
+`node_modules`(설치된 프로그램), `dist`(빌드 결과물)는 저장소에 올리지 않으며 `npm install`, `npm run build`로 다시 만들어집니다.
 
 ## 실행
 ```
