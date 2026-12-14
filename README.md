@@ -36,18 +36,18 @@
 | `/search?q=` · `/lookbook` · `/about` | 검색 · 룩북 · 브랜드 소개 |
 | `/design-system.html` | 색상 · 글꼴 · 버튼 · 폼 · 카드 디자인 기준 |
 
-예전 HTML 버전 주소(`product-detail.html?id=jacket` 등)로 들어와도 새 주소로 이동합니다.
-
 ## 구조
 ```
 src/main.tsx            시작점: 라우터 · 공통 스타일
 src/App.tsx             주소별 페이지 연결 (메인 외에는 필요할 때 불러옴)
-src/pages/              페이지 17개
+src/pages/              페이지 18개 (없는 주소 안내 포함)
 src/components/         헤더 · 푸터 · 상품 카드 · 입력칸 · 알림 등 공통 부품
 src/store/demoStore.ts  데모 저장소: 장바구니 · 관심상품 · 회원 · 주문 · 게시글 (useSyncExternalStore)
 src/data/               상품 · 게시판 데이터와 타입
 src/lib/                금액 · 날짜 형식, 폼 검사(useForm), 주소 모음
 src/styles/             색상 변수 · 공통 부품 · 페이지별 CSS
+public/                 디자인 가이드(design-system.html)와 그 페이지가 쓰는 CSS
+scripts/                배포용 404.html 만들기, GitHub Pages 미리보기 서버
 ```
 
 ## 실행

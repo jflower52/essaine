@@ -24,7 +24,7 @@ export default function Cart() {
   const empty = lines.length === 0;
   const left = FREE_SHIP - s.pay;
 
-  // 비었을 때 푸터 아래 여백 없애기 (기존 CSS의 .is-cart-empty)
+  // 비었을 때 푸터 아래 여백 없애기 (cart.css의 .is-cart-empty)
   useEffect(() => {
     document.body.classList.toggle('is-cart-empty', empty);
     return () => document.body.classList.remove('is-cart-empty');

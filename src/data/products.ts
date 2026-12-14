@@ -1,4 +1,4 @@
-// 상품 · 예시 후기 데이터 (기존 사이트 js/data.js 와 같은 내용)
+// 상품 · 예시 후기 데이터
 import type { Category, Product, SeedReview } from './types';
 
 export const CATS: Category[] = [

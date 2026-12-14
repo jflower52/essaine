@@ -96,7 +96,7 @@
 /* ---- 글쓰기 ---- */
 .bd--write { max-width: 720px; }
 .bd--write h1 { margin: 0; padding-bottom: var(--s-4); border-bottom: 1px solid var(--c-ink); }
-.wform { gap: var(--s-4); } /* 기존 사이트에서 실제로 보이던 간격(.mform과 같음) */
+.wform { gap: var(--s-4); } /* .mform과 같은 간격 */
 .wform__text { min-height: 200px; padding-top: var(--s-3); resize: vertical; line-height: 1.7; }
 .wform__file { font-size: var(--fs-sm); min-height: 44px; }
 .wform__file::file-selector-button { margin-right: var(--s-3); min-height: 40px; padding: 0 var(--s-4); border: 1px solid var(--c-ink); background: var(--c-paper); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
