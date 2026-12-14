@@ -37,7 +37,7 @@
 .srch__empty ul { margin: 0; padding-left: 1.2em; color: var(--c-muted); font-size: var(--fs-sm); line-height: 1.9; }
 .srch__empty .sec-head { margin: var(--s-7) 0 0; }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .srch { padding-top: var(--s-5); }
   .srch__input { height: 56px; font-size: var(--fs-lg); }
   .srch__head { flex-wrap: wrap; }

@@ -66,7 +66,7 @@
   .cart__grid { grid-template-columns: 1fr; gap: var(--s-6); }
   .sum { position: static; }
 }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .cart { padding-top: var(--s-6); }
   .cart__head { border-bottom-width: 0; padding-bottom: var(--s-4); }
   .steps { gap: var(--s-3); font-size: var(--fs-xs); }

@@ -91,7 +91,7 @@
   .member__img { display: none; }
   .member__body { padding-top: var(--s-8); padding-bottom: var(--s-9); }
 }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .join { padding-top: var(--s-6); }
   .join-cta { flex-direction: column; align-items: stretch; }
   .perk span + span::before { display: none; }
@@ -118,7 +118,7 @@
 .addr-form { margin-top: var(--s-4); padding: var(--s-5); background: var(--c-paper); border: 1px solid var(--c-line); }
 .addr-form__grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); }
 .addr-form__act { display: flex; justify-content: flex-end; gap: var(--s-2); }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .demo-acc { flex-wrap: wrap; }
   .addr-form__grid { grid-template-columns: 1fr; }
 }

@@ -135,8 +135,9 @@
   .gallery__main, .gallery__thumbs { grid-column: 1; grid-row: auto; }
   .gallery__thumbs { grid-template-columns: repeat(4, 1fr); }
   .pdp-story__in { gap: var(--s-7); }
+  .opt__actions .btn { padding-inline: var(--s-3); white-space: nowrap; } /* 태블릿: 좁은 칸에서도 버튼 글자 한 줄 */
 }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .pdp { grid-template-columns: 1fr; padding-bottom: var(--s-8); }
   .gallery { margin: 0 calc(var(--gutter) * -1); }
   .gallery__thumbs { padding: 0 var(--gutter); }

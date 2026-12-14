@@ -73,7 +73,7 @@
   .ab-process__txt, .ab-close__txt { padding-left: 0; }
   .ab-process__img { aspect-ratio: 4 / 3; }
 }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .ab-hero { min-height: 520px; }
   .ab-hero::after { background: linear-gradient(to top, rgba(26, 20, 21, .7), rgba(26, 20, 21, .1) 60%, transparent); }
   .ab-hero__in { padding-bottom: var(--s-8); }

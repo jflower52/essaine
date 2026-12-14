@@ -93,7 +93,7 @@
   .service__grid { grid-template-columns: repeat(3, 1fr); }
   .news { grid-column: 1 / -1; }
 }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .hero { height: calc(100svh - var(--header-h) - 36px); min-height: 520px; }
   .hero__in { padding-bottom: var(--s-8); }
   .hero__cta .btn { flex: 1 1 100%; }

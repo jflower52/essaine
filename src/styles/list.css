@@ -25,7 +25,7 @@
 .plp .pager a[aria-current="page"] { border-color: var(--c-ink); font-weight: 600; }
 .plp .pager a[aria-disabled="true"] { color: var(--c-line); pointer-events: none; }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .plp { padding-bottom: var(--s-8); }
   .plp__head { padding-top: 0; }
   .plp__cates { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter) var(--s-4); scrollbar-width: none; }

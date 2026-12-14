@@ -179,7 +179,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .toast { position: fixed; left: 50%; bottom: var(--s-6); z-index: 90; transform: translate(-50%, 16px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: var(--s-4); max-width: calc(100vw - 32px); padding: var(--s-3) var(--s-5); background: var(--c-ink); color: var(--c-paper); font-size: var(--fs-sm); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .toast a { flex: none; min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 768px) { .toast { bottom: 88px; } }
+@media (max-width: 767px) { .toast { bottom: 88px; } }
 .icon-btn .count { position: absolute; top: 6px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--radius-pill); background: var(--c-accent); color: var(--c-paper); font-size: 10px; font-weight: 600; display: grid; place-items: center; }
 .hd__menu { display: none; }
 
@@ -196,7 +196,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (max-width: 1024px) {
   .prd-grid { grid-template-columns: repeat(3, 1fr); }
 }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   :root { --header-h: 60px; }
   .prd-grid { grid-template-columns: repeat(2, 1fr); gap: var(--s-6) var(--s-3); }
   .hd__in .logo { justify-self: center; font-size: 20px; }

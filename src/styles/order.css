@@ -45,7 +45,7 @@
 .ord-done__info .is-total { font-size: var(--fs-md); font-weight: 600; }
 .ord-done__cta { display: flex; justify-content: center; gap: var(--s-3); flex-wrap: wrap; }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .ord-grid, .pay-opts { grid-template-columns: 1fr; }
   .ord-done__info { grid-template-columns: 96px 1fr; }
 }

@@ -38,7 +38,7 @@
   .look--2 { grid-column: 1 / span 5; }
   .look--3 { grid-column: 6 / span 7; }
 }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .lb__head { padding-top: var(--s-7); padding-bottom: var(--s-7); }
   .lb__list { grid-template-columns: 1fr; row-gap: var(--s-8); }
   .look--0, .look--1, .look--2, .look--3 { grid-column: 1; margin-top: 0; }

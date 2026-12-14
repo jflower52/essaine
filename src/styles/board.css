@@ -113,7 +113,7 @@
 .rate__stars label:has(input:focus-visible) { outline: 2px solid var(--c-accent); outline-offset: -4px; }
 .wform__actions { display: grid; grid-template-columns: 1fr 2fr; gap: var(--s-3); margin-top: var(--s-3); }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .bd-tabs { width: 100%; gap: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
   .bd-tabs a { justify-content: center; }
   .bd-table thead { display: none; }
