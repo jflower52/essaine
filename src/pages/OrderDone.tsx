@@ -1,0 +1,78 @@
+// 주문 완료 · 주문 상세 (/order/:주문번호)
+// 결제 직후에는 '주문 완료', 마이페이지나 비회원 조회로 열면 '주문 상세'
+import { Fragment, useEffect, useRef } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { useDemo } from '../store/demoStore';
+import OrderItems from '../components/OrderItems';
+import Steps from '../components/Steps';
+import { dot, maskPhone, won } from '../lib/format';
+import { to } from '../lib/routes';
+import { useTitle } from '../lib/useTitle';
+import { PAY_LABEL, STATE_LABEL } from '../lib/labels';
+
+const BANK = '데모은행 000-000000-00-000 · 예금주 ESSAINE';
+
+export default function OrderDone() {
+  const demo = useDemo();
+  const { no = '' } = useParams();
+  const fresh = !!(useLocation().state as { fresh?: boolean } | null)?.fresh;
+  const o = demo.order(no);
+  const allowed = !!o && (!o.user || o.user === demo.state.me);
+  const title = !allowed ? '주문 상세' : fresh ? '주문 완료' : '주문 상세';
+  useTitle(title);
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => { if (fresh) box.current?.focus(); }, [fresh]);
+
+  if (!o || !allowed) {
+    return (
+      <main id="main" className="container cart ord">
+        <div className="cart__head"><h1 className="t-h2 t-ko-head">{title}</h1><Steps cur={2} /></div>
+        <div className="cart__empty ord__empty">
+          <p>{!o ? '주문 정보를 찾을 수 없습니다.' : '로그인한 회원 본인의 주문만 볼 수 있습니다.'}</p>
+          <Link className="btn btn--primary" to={o ? to.login({ next: to.orderDone(o.no) }) : to.cart}>{o ? '로그인' : '장바구니로 가기'}</Link>
+        </div>
+      </main>
+    );
+  }
+
+  const due = new Date(o.date);
+  due.setDate(due.getDate() + 3);
+  const rows: [string, string][] = [
+    ['주문번호', o.no], ['주문일', dot(o.date)], ['주문 상태', STATE_LABEL[o.state]], ['결제 수단', PAY_LABEL[o.pay] || o.pay],
+    ...(o.pay === 'bank' ? [['입금 계좌', BANK], ['입금자', o.depositor || o.buyer.name]] as [string, string][] : []),
+    ['받는 분', `${o.ship.name} · ${maskPhone(o.ship.phone)}`],
+    ['주소', `(${o.ship.zip}) ${o.ship.a1} ${o.ship.a2 || ''}`.trim()],
+    ...(o.ship.memo ? [['배송 메모', o.ship.memo]] as [string, string][] : []),
+    ['상품 금액', won(o.sum.list)],
+    ...(o.sum.disc ? [['상품 할인', '−' + won(o.sum.disc)]] as [string, string][] : []),
+    ...(o.sum.coupon ? [['쿠폰 할인', '−' + won(o.sum.coupon)]] as [string, string][] : []),
+    ...(o.sum.point ? [['적립금 사용', '−' + won(o.sum.point)]] as [string, string][] : []),
+    ['배송비', o.sum.ship ? won(o.sum.ship) : '무료'],
+  ];
+
+  return (
+    <main id="main" className="container cart ord">
+      <div className="cart__head"><h1 className="t-h2 t-ko-head">{title}</h1><Steps cur={2} /></div>
+      <section className="ord-done" ref={box} tabIndex={-1} aria-labelledby="done-title">
+        <h2 className="t-h2 t-ko-head" id="done-title">{fresh ? '주문이 완료되었습니다' : `주문번호 ${o.no}`}</h2>
+        <p className="ord-done__lead">
+          {o.state === 'pay'
+            ? `${dot(due)}까지 아래 계좌로 ${won(o.sum.total)}을 입금해 주세요.`
+            : fresh ? `${o.buyer.name}님, 주문해 주셔서 감사합니다. 평일 오후 2시 전 결제는 당일 출고됩니다.` : `주문 상태: ${STATE_LABEL[o.state]}`}
+        </p>
+        <dl className="ord-done__info">
+          {rows.map(([k, val]) => <Fragment key={k}><dt>{k}</dt><dd>{val}</dd></Fragment>)}
+          <dt>결제 금액</dt><dd className="is-total">{won(o.sum.total)}</dd>
+        </dl>
+        <OrderItems items={o.items} />
+        <div className="ord-done__cta">
+          {o.user ? (
+            <><Link className="btn btn--primary" to={to.mypage('#orders')}>주문 내역 보기</Link><Link className="btn btn--line" to={to.list()}>쇼핑 계속하기</Link></>
+          ) : (
+            <><Link className="btn btn--primary" to={to.list()}>쇼핑 계속하기</Link><Link className="btn btn--line" to={to.login({ tab: 'guest' })}>비회원 주문 조회</Link></>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}

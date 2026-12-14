@@ -1,0 +1,310 @@
+/* =========================================================
+   ESSAINE 데모 저장소
+   장바구니 · 관심상품 · 회원 · 주문 · 게시글을 이 브라우저(localStorage)에만 저장합니다.
+   서버, 실제 결제, 실제 배송은 없습니다.
+   React에서는 useDemo() 훅으로 읽고, 바뀌면 구독한 화면이 다시 그려집니다.
+   ========================================================= */
+import { useSyncExternalStore } from 'react';
+import { PRODUCTS } from '../data/products';
+import type {
+  CartLine, Checkout, DemoState, LineItem, Order, Product, Sum, User, UserPost,
+} from '../data/types';
+import { daysFrom, hash, maskId, priceOf, ymd } from '../lib/format';
+
+const KEY = 'essaine-demo-v1';
+export const FREE_SHIP = 50000;
+export const SHIP_FEE = 3000;
+const GRADES: [string, number][] = [['WELCOME', 0], ['SILVER', 500000], ['GOLD', 1000000]];
+
+export const byId = (id: string | null | undefined): Product | undefined => PRODUCTS.find(p => p.id === id);
+export const lineKey = (i: { id: string; color: string; size: string }) => `${i.id}|${i.color}|${i.size}`;
+
+/** 금액 계산 (장바구니 · 주문서 공통) */
+export const calc = (items: { id: string; qty: number }[], { coupon = 0, point = 0 } = {}): Sum => {
+  let list = 0;
+  let pay = 0;
+  items.forEach(i => {
+    const p = byId(i.id);
+    if (!p) return;
+    list += p.price * i.qty;
+    pay += priceOf(p) * i.qty;
+  });
+  const ship = pay === 0 || pay >= FREE_SHIP ? 0 : SHIP_FEE;
+  const goods = Math.max(0, pay - coupon - point);
+  return { list, disc: list - pay, pay, ship, coupon, point, total: goods + ship, earn: Math.floor(goods * 0.01) };
+};
+
+// ---------- 처음 방문할 때 넣어 두는 예시 데이터 ----------
+const orderNo = (date: string, n: number) => `${date.replaceAll('-', '')}-${String(n).padStart(7, '0')}`;
+const makeOrder = (daysAgo: number, state: Order['state'], items: LineItem[], extra: Partial<Order> = {}): Order => {
+  const date = daysFrom(-daysAgo);
+  return {
+    no: orderNo(date, 100 + Math.floor(Math.random() * 899)),
+    date,
+    user: 'demo',
+    state,
+    items: items.map(i => ({ unit: priceOf(byId(i.id)!), ...i })),
+    sum: calc(items),
+    pay: 'card',
+    buyer: { name: '김소연', phone: '010-1234-5678', mail: 'demo@essaine.example' },
+    ship: { name: '김소연', phone: '010-1234-5678', zip: '04700', a1: '서울 성동구 왕십리로', a2: '', memo: '문 앞에 놓아 주세요' },
+    reviewed: false,
+    ...extra,
+  };
+};
+
+const seed = (): DemoState => ({
+  v: 1,
+  cart: [
+    { id: 'jacket', color: '샌드', size: 'M', qty: 1, on: true },
+    { id: 'shirtdress', color: '아이보리', size: 'S', qty: 1, on: true },
+  ],
+  wish: ['trench', 'cardigan', 'turtle', 'blouse'],
+  users: [{
+    id: 'demo', pw: hash('demo1234'), name: '김소연', phone: '010-1234-5678', mail: 'demo@essaine.example', joined: daysFrom(-400),
+    points: 12400,
+    pointLog: [
+      { d: daysFrom(-16), t: '구매 확정 · 울 캐시미어 라운드 니트', v: 1680 },
+      { d: daysFrom(-16), t: '사진 후기 작성', v: 2000 },
+      { d: daysFrom(-66), t: '구매 확정 · 울 블렌드 와이드 크림 트라우저', v: 1490 },
+      { d: daysFrom(-73), t: '주문 시 사용', v: -3000 },
+    ],
+    coupons: [
+      { id: 'new10', name: '신규 회원 첫 구매 쿠폰', rate: 10, max: 30000, min: 0, until: daysFrom(30) },
+      { id: 'bday', name: '생일 쿠폰', won: 5000, min: 70000, until: daysFrom(107) },
+    ],
+    addr: { name: '김소연', phone: '010-1234-5678', zip: '04700', a1: '서울 성동구 왕십리로', a2: '' },
+  }],
+  me: null,
+  orders: [
+    makeOrder(4, 'ship', [{ id: 'jacket', color: '샌드', size: 'M', qty: 1 }]),
+    makeOrder(6, 'ready', [{ id: 'poplin', color: '아이보리', size: 'S', qty: 2 }]),
+    makeOrder(23, 'done', [{ id: 'cashknit', color: '아이보리', size: 'M', qty: 1 }]),
+    makeOrder(73, 'done', [{ id: 'trouser', color: '아이보리', size: 'M', qty: 1 }]),
+    makeOrder(152, 'done', [{ id: 'linendress', color: '오트밀', size: 'S', qty: 1 }], { reviewed: true }),
+  ],
+  posts: [],
+  checkout: null,
+  savedId: '',
+  seq: 1,
+});
+
+// ---------- 읽기 · 쓰기 · 구독 ----------
+const load = (): DemoState => {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null') as DemoState | null;
+    if (s && s.v === 1) return s;
+  } catch { /* 깨진 데이터는 새로 만듦 */ }
+  const s = seed();
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장 공간 없음 */ }
+  return s;
+};
+
+let S: DemoState = load();
+let version = 0;
+const listeners = new Set<() => void>();
+
+/** 바꾼 내용을 저장하고 구독한 화면에 알림. 저장 공간이 모자라면 예외를 그대로 던짐(사진 글 등록 시 안내용) */
+const commit = (strict = false) => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(S));
+  } catch (e) {
+    if (strict) throw e;
+  }
+  version++;
+  listeners.forEach(l => l());
+};
+
+// 다른 탭에서 바꾸면 이 탭도 따라감
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', e => {
+    if (e.key !== KEY) return;
+    S = load();
+    version++;
+    listeners.forEach(l => l());
+  });
+}
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+const currentUser = (): User | null => S.users.find(u => u.id === S.me) || null;
+
+// ---------- 외부에서 쓰는 API ----------
+export const demo = {
+  get state(): Readonly<DemoState> { return S; },
+
+  // ---- 장바구니 ----
+  cart: (): CartLine[] => S.cart.filter(i => byId(i.id)),
+  cartCount: () => S.cart.filter(i => byId(i.id)).length,
+  cartAdd(items: LineItem[]) {
+    items.forEach(it => {
+      const hit = S.cart.find(c => lineKey(c) === lineKey(it));
+      if (hit) {
+        hit.qty = Math.min(9, hit.qty + it.qty);
+        hit.on = true;
+      } else {
+        S.cart.unshift({ id: it.id, color: it.color, size: it.size, qty: Math.min(9, it.qty), on: true });
+      }
+    });
+    commit();
+  },
+  cartSet(key: string, patch: Partial<Pick<CartLine, 'qty' | 'on'>>) {
+    S.cart = S.cart.map(c => (lineKey(c) === key ? { ...c, ...patch } : c));
+    commit();
+  },
+  cartSetAll(on: boolean) {
+    S.cart = S.cart.map(c => ({ ...c, on }));
+    commit();
+  },
+  cartRemove(keys: string[]) {
+    S.cart = S.cart.filter(c => !keys.includes(lineKey(c)));
+    commit();
+  },
+
+  // ---- 관심상품 ----
+  isWish: (id: string) => S.wish.includes(id),
+  wish: () => S.wish.filter(id => byId(id)),
+  toggleWish(id: string) {
+    const on = !S.wish.includes(id);
+    S.wish = on ? [id, ...S.wish] : S.wish.filter(x => x !== id);
+    commit();
+    return on;
+  },
+
+  // ---- 회원 ----
+  user: currentUser,
+  findUser: (fn: (u: User) => boolean) => S.users.find(fn) || null,
+  login(id: string, pw: string) {
+    const u = S.users.find(x => x.id === id && x.pw === hash(pw));
+    if (!u) return null;
+    S.me = u.id;
+    commit();
+    return u;
+  },
+  logout() {
+    S.me = null;
+    commit();
+  },
+  setSavedId(id: string) {
+    S.savedId = id;
+    commit();
+  },
+  join(data: { id: string; pw: string; name: string; phone: string; mail: string; birth?: string }) {
+    const u: User = {
+      id: data.id, pw: hash(data.pw), name: data.name, phone: data.phone, mail: data.mail, birth: data.birth || '', joined: ymd(new Date()),
+      points: 0, pointLog: [],
+      coupons: [{ id: 'new10', name: '신규 회원 첫 구매 쿠폰', rate: 10, max: 30000, min: 0, until: daysFrom(30) }],
+      addr: null,
+    };
+    S.users = [...S.users, u];
+    S.me = u.id;
+    commit();
+    return u;
+  },
+  setPassword(id: string, pw: string) {
+    S.users = S.users.map(u => (u.id === id ? { ...u, pw: hash(pw) } : u));
+    commit();
+  },
+  updateUser(patch: Partial<User>) {
+    S.users = S.users.map(u => (u.id === S.me ? { ...u, ...patch } : u));
+    commit();
+  },
+  grade(u: User) {
+    const spent = S.orders.filter(o => o.user === u.id && o.state !== 'cancel').reduce((s, o) => s + o.sum.total, 0);
+    let i = GRADES.length - 1;
+    while (i > 0 && spent < GRADES[i][1]) i--;
+    return { name: GRADES[i][0], spent, next: GRADES[i + 1] || null };
+  },
+
+  // ---- 주문 ----
+  setCheckout(items: LineItem[], from: Checkout['from']) {
+    S.checkout = { items, from };
+    commit();
+  },
+  checkout: () => S.checkout,
+  placeOrder(o: Omit<Order, 'no' | 'date' | 'state' | 'reviewed'>) {
+    const date = ymd(new Date());
+    const order: Order = {
+      ...o,
+      no: orderNo(date, 1000 + S.seq++ * 7 + Math.floor(Math.random() * 7)),
+      date,
+      state: o.pay === 'bank' ? 'pay' : 'ready',
+      reviewed: false,
+    };
+    S.orders = [order, ...S.orders];
+    const u = currentUser();
+    if (u) {
+      const next: User = { ...u, coupons: o.couponId ? u.coupons.filter(c => c.id !== o.couponId) : u.coupons };
+      if (o.sum.point) {
+        next.points -= o.sum.point;
+        next.pointLog = [{ d: date, t: '주문 시 사용', v: -o.sum.point }, ...u.pointLog];
+      }
+      S.users = S.users.map(x => (x.id === u.id ? next : x));
+    }
+    if (S.checkout?.from === 'cart') {
+      const keys = S.checkout.items.map(lineKey);
+      S.cart = S.cart.filter(c => !keys.includes(lineKey(c)));
+    }
+    S.checkout = null;
+    commit();
+    return order;
+  },
+  order: (no: string | null) => S.orders.find(o => o.no === no) || null,
+  myOrders: () => S.orders.filter(o => o.user && o.user === S.me),
+  cancelOrder(no: string) {
+    const o = S.orders.find(x => x.no === no);
+    if (!o || !['pay', 'ready'].includes(o.state)) return false;
+    S.orders = S.orders.map(x => (x.no === no ? { ...x, state: 'cancel' } : x));
+    if (o.user && o.sum.point) {
+      S.users = S.users.map(u => (u.id === o.user
+        ? { ...u, points: u.points + o.sum.point, pointLog: [{ d: ymd(new Date()), t: '주문 취소로 돌려받음', v: o.sum.point }, ...u.pointLog] }
+        : u));
+    }
+    commit();
+    return true;
+  },
+
+  // ---- 게시글 ----
+  posts: (board?: UserPost['board']) => S.posts.filter(p => !board || p.board === board),
+  post: (id: string | null) => S.posts.find(p => p.id === id) || null,
+  /** 저장 공간이 모자라면 예외를 던집니다(사진이 큰 경우). */
+  addPost(p: Omit<UserPost, 'id' | 'd' | 'w'>) {
+    const before = JSON.stringify(S);
+    const post: UserPost = { id: 'u' + Date.now().toString(36), d: ymd(new Date()), w: S.me ? maskId(S.me) : '비회원', ...p };
+    S.posts = [post, ...S.posts];
+    const u = currentUser();
+    if (post.board === 'review' && u) {
+      const photo = post.photos.length > 0;
+      const v = photo ? 2000 : 500;
+      S.users = S.users.map(x => (x.id === u.id
+        ? { ...x, points: x.points + v, pointLog: [{ d: post.d, t: photo ? '사진 후기 작성' : '후기 작성', v }, ...x.pointLog] }
+        : x));
+      if (post.orderNo) S.orders = S.orders.map(o => (o.no === post.orderNo ? { ...o, reviewed: true } : o));
+    }
+    try {
+      commit(true);
+    } catch (e) {
+      S = JSON.parse(before) as DemoState;
+      throw e;
+    }
+    return post;
+  },
+
+  // ---- 처음으로 ----
+  reset() {
+    try { localStorage.removeItem(KEY); } catch { /* 무시 */ }
+    S = load();
+    commit();
+  },
+};
+
+export type Demo = typeof demo;
+
+/** 저장소를 구독하는 훅: 데이터가 바뀌면 이 훅을 쓴 컴포넌트가 다시 그려집니다. */
+export const useDemo = (): Demo => {
+  useSyncExternalStore(subscribe, () => version, () => version);
+  return demo;
+};

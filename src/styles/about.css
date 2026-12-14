@@ -1,0 +1,84 @@
+/* =========================================================
+   ESSAINE — 브랜드 소개 (카페24: 추가 페이지 about.html)
+   ========================================================= */
+
+/* ---- 첫 화면 ---- */
+.ab-hero { position: relative; height: calc(100svh - var(--header-h) - 36px); min-height: 560px; max-height: 920px; overflow: hidden; color: var(--c-paper); background: var(--c-ink); }
+.ab-hero__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; animation: abZoom 1600ms var(--ease) both; }
+.ab-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, rgba(26, 20, 21, .62), rgba(26, 20, 21, .1) 60%, transparent); }
+.ab-hero__in { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: var(--s-9); }
+.ab-hero__in > * { animation: abUp 900ms var(--ease) both; }
+.ab-hero__in > :nth-child(2) { animation-delay: 140ms; }
+.ab-hero h1 { margin: 0 0 var(--s-5); }
+.ab-hero p { margin: 0; max-width: 34ch; font-size: var(--fs-lg); line-height: 1.6; }
+@keyframes abZoom { from { transform: scale(1.06); } to { transform: none; } }
+@keyframes abUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* ---- 소개글 ---- */
+.ab-intro__grid { display: grid; grid-template-columns: 5fr 6fr; gap: var(--gap); align-items: start; }
+.ab-intro__txt { display: grid; gap: var(--s-5); font-size: var(--fs-md); line-height: 1.8; }
+.ab-intro__txt p { margin: 0; max-width: 46ch; }
+.ab-facts { margin: var(--s-4) 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-5); }
+.ab-facts div { display: flex; flex-direction: column; gap: var(--s-2); border-top: 1px solid var(--c-ink); padding-top: var(--s-4); }
+.ab-facts dt { font-size: var(--fs-xs); color: var(--c-muted); }
+.ab-facts dd { margin: 0; order: -1; font-family: var(--f-display); font-weight: 300; font-size: var(--fs-h1); line-height: 1; }
+
+/* ---- 세 가지 기준 ---- */
+.ab-values { background: var(--c-surface); --c-muted: #63575a; }
+.ab-values__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+.ab-value { display: grid; gap: var(--s-3); align-content: start; }
+.ab-value__img { aspect-ratio: 4 / 5; overflow: hidden; margin-bottom: var(--s-3); background: var(--c-line); }
+.ab-value__img img { width: 100%; height: 100%; object-fit: cover; transition: transform 800ms var(--ease); }
+.ab-value:hover .ab-value__img img { transform: scale(1.03); }
+.ab-value__n { margin: 0; display: flex; gap: var(--s-3); align-items: baseline; font-size: var(--fs-sm); font-weight: 600; color: var(--c-accent); }
+.ab-value__n span { font-family: var(--f-display); font-weight: 400; color: var(--c-muted); }
+.ab-value h3 { margin: 0; font-size: var(--fs-h3); font-weight: 500; line-height: 1.4; }
+.ab-value p:last-child { margin: 0; color: var(--c-muted); line-height: 1.75; }
+
+/* ---- 만드는 과정 ---- */
+.ab-process__grid { display: grid; grid-template-columns: 5fr 6fr; gap: var(--gap); align-items: center; }
+.ab-process__img { aspect-ratio: 4 / 5; overflow: hidden; background: var(--c-surface); }
+.ab-process__img img { width: 100%; height: 100%; object-fit: cover; }
+.ab-process__txt { display: grid; gap: var(--s-7); padding-left: var(--s-6); }
+.ab-steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.ab-steps li { display: grid; grid-template-columns: 56px 1fr; gap: var(--s-4); padding: var(--s-5) 0; border-top: 1px solid var(--c-line); }
+.ab-steps li:last-child { border-bottom: 1px solid var(--c-line); }
+.ab-steps__n { font-family: var(--f-display); font-size: var(--fs-h3); color: var(--c-accent); line-height: 1.2; }
+.ab-steps h3 { margin: 0 0 var(--s-2); font-size: var(--fs-md); font-weight: 600; }
+.ab-steps p { margin: 0; color: var(--c-muted); line-height: 1.7; }
+
+/* ---- 약속 (진한 띠) ---- */
+.ab-promise { background: var(--c-ink); color: var(--c-paper); padding: var(--s-10) 0; }
+.ab-promise h2 { margin-bottom: var(--s-7); }
+.ab-promise__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+.ab-promise__list li { display: grid; gap: var(--s-3); align-content: start; border-top: 1px solid rgba(255, 250, 247, .3); padding-top: var(--s-5); }
+.ab-promise__list b { font-size: var(--fs-lg); font-weight: 600; }
+.ab-promise__list span { color: rgba(255, 250, 247, .78); line-height: 1.7; }
+
+/* ---- 마무리 ---- */
+.ab-close__grid { display: grid; grid-template-columns: 7fr 5fr; gap: var(--gap); align-items: center; }
+.ab-close__img { aspect-ratio: 3 / 2; overflow: hidden; background: var(--c-surface); }
+.ab-close__img img { width: 100%; height: 100%; object-fit: cover; transition: transform 800ms var(--ease); }
+.ab-close__img:hover img { transform: scale(1.03); }
+.ab-close__txt { display: grid; gap: var(--s-5); justify-items: start; padding-left: var(--s-6); }
+.ab-close__txt h2, .ab-close__txt p { margin: 0; }
+.ab-close__txt p { color: var(--c-muted); line-height: 1.7; }
+.ab-note { margin: 0 0 var(--s-8); font-size: var(--fs-xs); color: var(--c-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ab-hero__img, .ab-hero__in > * { animation: none; }
+}
+@media (max-width: 1024px) {
+  .ab-intro__grid, .ab-process__grid, .ab-close__grid { grid-template-columns: 1fr; gap: var(--s-7); }
+  .ab-process__txt, .ab-close__txt { padding-left: 0; }
+  .ab-process__img { aspect-ratio: 4 / 3; }
+}
+@media (max-width: 768px) {
+  .ab-hero { min-height: 520px; }
+  .ab-hero::after { background: linear-gradient(to top, rgba(26, 20, 21, .7), rgba(26, 20, 21, .1) 60%, transparent); }
+  .ab-hero__in { padding-bottom: var(--s-8); }
+  .ab-facts { gap: var(--s-3); }
+  .ab-facts dd { font-size: var(--fs-h2); }
+  .ab-values__list, .ab-promise__list { grid-template-columns: 1fr; gap: var(--s-7); }
+  .ab-promise { padding: var(--s-9) 0; }
+}

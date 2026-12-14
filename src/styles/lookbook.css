@@ -1,0 +1,46 @@
+/* =========================================================
+   ESSAINE — 룩북 (카페24: 추가 페이지 lookbook.html)
+   ========================================================= */
+.lb__head { padding-top: var(--s-9); padding-bottom: var(--s-9); display: grid; gap: var(--s-4); justify-items: center; text-align: center; }
+.lb__season { margin: 0; font-family: var(--f-display); font-style: italic; font-size: var(--fs-lg); color: var(--c-accent); }
+.lb__head h1 { margin: 0; animation: lbUp 900ms var(--ease) both; }
+.lb__lead { margin: 0; max-width: 40ch; color: var(--c-muted); font-size: var(--fs-md); line-height: 1.8; animation: lbUp 900ms 140ms var(--ease) both; }
+@keyframes lbUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* 룩: 큰 사진과 작은 사진이 좌우로 엇갈리는 편집형 배치 */
+.lb__list { list-style: none; margin: 0 auto; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gap); row-gap: var(--s-10); }
+.look { display: grid; gap: var(--s-4); align-content: start; }
+.look--0 { grid-column: 1 / span 7; }
+.look--1 { grid-column: 9 / span 4; margin-top: var(--s-10); }
+.look--2 { grid-column: 2 / span 4; }
+.look--3 { grid-column: 7 / span 6; margin-top: var(--s-9); }
+.look__img { margin: 0; aspect-ratio: 4 / 5; overflow: hidden; background: var(--c-surface); }
+.look__img img { width: 100%; height: 100%; object-fit: cover; transition: transform 900ms var(--ease); }
+.look:hover .look__img img { transform: scale(1.03); }
+.look__info { display: grid; grid-template-columns: auto 1fr; gap: var(--s-2) var(--s-5); align-items: start; }
+.look__n { margin: 0; grid-row: span 2; font-family: var(--f-display); font-weight: 300; font-size: var(--fs-h3); line-height: 1.2; white-space: nowrap; }
+.look__items { list-style: none; margin: 0; padding: 0; display: grid; }
+.look__items a { display: flex; justify-content: space-between; gap: var(--s-4); min-height: 36px; align-items: center; font-size: var(--fs-sm); border-bottom: 1px solid var(--c-line); transition: border-color var(--dur) var(--ease); }
+.look__items a:hover { border-bottom-color: var(--c-ink); }
+.look__items b { font-weight: 500; white-space: nowrap; }
+.look__info .btn--text { justify-self: start; font-size: var(--fs-xs); }
+
+.lb__end { margin-top: var(--s-9); background: var(--c-surface); }
+.lb__end-in { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); flex-wrap: wrap; }
+.lb__end h2 { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lb__head h1, .lb__lead { animation: none; }
+}
+@media (max-width: 1024px) {
+  .look--0 { grid-column: 1 / span 7; }
+  .look--1 { grid-column: 8 / span 5; }
+  .look--2 { grid-column: 1 / span 5; }
+  .look--3 { grid-column: 6 / span 7; }
+}
+@media (max-width: 768px) {
+  .lb__head { padding-top: var(--s-7); padding-bottom: var(--s-7); }
+  .lb__list { grid-template-columns: 1fr; row-gap: var(--s-8); }
+  .look--0, .look--1, .look--2, .look--3 { grid-column: 1; margin-top: 0; }
+  .lb__end-in { flex-direction: column; align-items: stretch; text-align: center; }
+}

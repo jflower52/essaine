@@ -1,0 +1,37 @@
+/* =========================================================
+   ESSAINE — 상품 목록 (카페24: product/list.html)
+   ========================================================= */
+.plp { padding-bottom: var(--s-10); }
+.plp__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-4); padding: var(--s-5) 0 var(--s-6); }
+.plp__count { margin: 0; font-size: var(--fs-sm); color: var(--c-muted); }
+.plp__count b { color: var(--c-ink); font-weight: 600; }
+
+.plp__cates { display: flex; flex-wrap: wrap; gap: var(--s-2); padding-bottom: var(--s-5); }
+.plp__cates .chip { gap: var(--s-2); background: transparent; }
+.plp__cates .chip span { font-size: var(--fs-xs); color: var(--c-muted); }
+.plp__cates .chip[aria-pressed="true"] { background: var(--c-ink); border-color: var(--c-ink); color: var(--c-paper); }
+.plp__cates .chip[aria-pressed="true"] span { color: color-mix(in srgb, var(--c-paper) 70%, transparent); }
+
+.plp__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); border-top: 1px solid var(--c-line); padding: var(--s-4) 0; margin-bottom: var(--s-6); }
+.plp__bar p { margin: 0; }
+.plp__sort .select { min-width: 160px; height: 44px; }
+
+.plp .prd-card[hidden] { display: none; }
+.plp__empty { text-align: center; padding: var(--s-9) 0; color: var(--c-muted); }
+
+.plp .pager { display: flex; justify-content: center; gap: var(--s-1); margin-top: var(--s-9); }
+.plp .pager a { min-width: 44px; height: 44px; display: grid; place-items: center; font-size: var(--fs-sm); border: 1px solid transparent; transition: border-color var(--dur) var(--ease); }
+.plp .pager a:hover { border-color: var(--c-line); }
+.plp .pager a[aria-current="page"] { border-color: var(--c-ink); font-weight: 600; }
+.plp .pager a[aria-disabled="true"] { color: var(--c-line); pointer-events: none; }
+
+@media (max-width: 768px) {
+  .plp { padding-bottom: var(--s-8); }
+  .plp__head { padding-top: 0; }
+  .plp__cates { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter) var(--s-4); scrollbar-width: none; }
+  .plp__cates::-webkit-scrollbar { display: none; }
+  .plp__cates .chip { flex: 0 0 auto; }
+  .plp__bar p { display: none; }
+  .plp__bar { justify-content: flex-end; }
+  .plp__sort .select { min-width: 140px; }
+}

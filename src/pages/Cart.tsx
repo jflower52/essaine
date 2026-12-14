@@ -1,0 +1,129 @@
+// 장바구니: 선택 · 수량 · 삭제 · 합계 · 주문서로 넘기기
+import { useEffect, useState } from 'react';
+import type { MouseEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { byId, calc, FREE_SHIP, lineKey, useDemo } from '../store/demoStore';
+import { toast } from '../store/toast';
+import { ProductGrid } from '../components/ProductCard';
+import Steps from '../components/Steps';
+import { CloseIcon } from '../components/Icons';
+import { clamp, img, priceOf, won } from '../lib/format';
+import { to } from '../lib/routes';
+import { useTitle } from '../lib/useTitle';
+
+const RECOMMEND = ['trouser', 'poplin', 'cardigan', 'blouse'].map(id => byId(id)!);
+
+export default function Cart() {
+  useTitle('장바구니');
+  const demo = useDemo();
+  const navigate = useNavigate();
+  const [msg, setMsg] = useState('');
+  const lines = demo.cart();
+  const picked = lines.filter(l => l.on);
+  const s = calc(picked);
+  const empty = lines.length === 0;
+  const left = FREE_SHIP - s.pay;
+
+  // 비었을 때 푸터 아래 여백 없애기 (기존 CSS의 .is-cart-empty)
+  useEffect(() => {
+    document.body.classList.toggle('is-cart-empty', empty);
+    return () => document.body.classList.remove('is-cart-empty');
+  }, [empty]);
+
+  const remove = (keys: string[], text: string) => {
+    demo.cartRemove(keys);
+    toast(text);
+  };
+  const goOrder = (e: MouseEvent) => {
+    e.preventDefault();
+    if (!picked.length) { setMsg('주문할 상품을 선택해 주세요.'); return; }
+    demo.setCheckout(picked.map(({ id, color, size, qty }) => ({ id, color, size, qty })), 'cart');
+    navigate(to.order);
+  };
+
+  return (
+    <>
+      <main id="main" className="container cart">
+        <div className="cart__head">
+          <h1 className="t-h2 t-ko-head">장바구니</h1>
+          <Steps cur={0} />
+        </div>
+
+        <div className="cart__grid">
+          <section className="cart__list" aria-labelledby="cart-list-title">
+            <h2 className="sr-only" id="cart-list-title">담은 상품</h2>
+            <div className="ship-bar" hidden={empty}>
+              <p>{s.pay === 0 ? '주문할 상품을 선택해 주세요.' : left > 0 ? <><b>{won(left)}</b> 더 담으면 무료배송입니다.</> : '무료배송 조건을 채웠습니다.'}</p>
+              <span className="meter"><span style={{ width: `${Math.min(100, (s.pay / FREE_SHIP) * 100)}%` }} /></span>
+            </div>
+            <div className="cart__tools" hidden={empty}>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={!empty && picked.length === lines.length}
+                  ref={el => { if (el) el.indeterminate = picked.length > 0 && picked.length < lines.length; }}
+                  onChange={e => demo.cartSetAll(e.target.checked)}
+                /> 전체 선택 <span>({picked.length}/{lines.length})</span>
+              </label>
+              <button className="btn btn--text" type="button" onClick={() => picked.length && remove(picked.map(lineKey), `선택한 상품 ${picked.length}개를 뺐습니다.`)}>선택 삭제</button>
+            </div>
+
+            <ul className="ci-list">
+              {lines.map(l => {
+                const p = byId(l.id)!;
+                const key = lineKey(l);
+                const setQty = (q: number) => demo.cartSet(key, { qty: clamp(q || 1, 1, 9) });
+                return (
+                  <li key={key} className={`ci${l.on ? '' : ' is-off'}`}>
+                    <label className="check ci__check"><input type="checkbox" checked={l.on} aria-label={`${p.name} 선택`} onChange={e => { demo.cartSet(key, { on: e.target.checked }); setMsg(''); }} /></label>
+                    <Link className="ci__img" to={to.product(p.id)}><img src={img(p.img, 240, 320)} alt={p.alt} width={120} height={160} loading="lazy" /></Link>
+                    <div className="ci__info">
+                      <Link className="ci__name" to={to.product(p.id)}>{p.name}</Link>
+                      <p className="ci__opt">{l.color} / {l.size}</p>
+                      <Link className="ci__change t-link" to={to.product(p.id)}>옵션 변경</Link>
+                    </div>
+                    <div className="qty ci__qty">
+                      <button type="button" aria-label={`${p.name} 수량 줄이기`} onClick={() => setQty(l.qty - 1)}>−</button>
+                      <input type="number" min={1} max={9} value={l.qty} aria-label={`${p.name} 수량`} onChange={e => setQty(parseInt(e.target.value, 10))} />
+                      <button type="button" aria-label={`${p.name} 수량 늘리기`} onClick={() => setQty(l.qty + 1)}>+</button>
+                    </div>
+                    <div className="ci__price">{p.sale ? <del>{won(p.price * l.qty)}</del> : null}<b>{won(priceOf(p) * l.qty)}</b></div>
+                    <button className="ci__del" type="button" aria-label={`${p.name} 삭제`} onClick={() => remove([key], '장바구니에서 뺐습니다.')}><CloseIcon /></button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="cart__empty" hidden={!empty}>
+              <p>장바구니가 비어 있습니다.</p>
+              <Link className="btn btn--primary" to={to.list('new')}>신상품 보러 가기</Link>
+            </div>
+          </section>
+
+          <aside className="sum" aria-labelledby="sum-title">
+            <h2 className="sum__title" id="sum-title">결제 예정 금액</h2>
+            <dl className="sum__rows">
+              <dt>상품 금액</dt><dd>{won(s.list)}</dd>
+              <dt>상품 할인</dt><dd className="is-minus">{s.disc ? '−' : ''}{won(s.disc)}</dd>
+              <dt>배송비</dt><dd>{s.ship ? won(s.ship) : s.pay ? '무료' : '0원'}</dd>
+            </dl>
+            <div className="sum__total"><span>합계</span><b>{won(s.total)}</b></div>
+            <p className="sum__point">구매 시 <b>{won(s.earn)}</b> 적립 · 쿠폰은 주문서에서 적용합니다.</p>
+            <Link className="btn btn--primary btn--block" to={to.order} onClick={goOrder}>선택 상품 주문하기</Link>
+            <Link className="btn btn--line btn--block" to={to.list()}>쇼핑 계속하기</Link>
+            <p className={`sum__msg${msg ? ' is-err' : ''}`} role="status">{msg}</p>
+          </aside>
+        </div>
+
+        <section className="sec sec--tight" aria-labelledby="cart-rec-title">
+          <div className="sec-head"><div><h2 className="t-h2 t-ko-head" id="cart-rec-title">함께 담기 좋은 옷</h2></div></div>
+          <ProductGrid items={RECOMMEND} />
+        </section>
+      </main>
+
+      <div className="orderbar">
+        <div><span>합계</span><b>{won(s.total)}</b></div>
+        <Link className="btn btn--primary" to={to.order} onClick={goOrder}>주문하기</Link>
+      </div>
+    </>
+  );
+}

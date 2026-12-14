@@ -1,0 +1,125 @@
+/* =========================================================
+   ESSAINE — 로그인 · 회원가입 (카페24: member/login.html, member/join.html)
+   ========================================================= */
+
+/* ---- 로그인: 사진 + 폼 2단 ---- */
+.member { display: grid; grid-template-columns: 1fr 1fr; min-height: calc(100vh - var(--header-h)); }
+.member__img { position: relative; overflow: hidden; background: var(--c-surface); }
+.member__img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+.member__body { width: 100%; max-width: 440px; margin: 0 auto; padding: var(--s-9) var(--gutter); display: grid; gap: var(--s-6); align-content: center; }
+.member__body h1 { margin: 0; }
+
+.member .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--c-line); }
+.member .tabs [role="tab"] { min-height: 48px; border: 0; background: none; font: inherit; font-size: var(--fs-sm); color: var(--c-muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.member .tabs [role="tab"]:hover { color: var(--c-ink); }
+.member .tabs [aria-selected="true"] { color: var(--c-ink); font-weight: 600; border-bottom-color: var(--c-ink); }
+[role="tabpanel"] { display: grid; gap: var(--s-6); }
+[role="tabpanel"][hidden] { display: none; }
+
+/* ---- 공통 폼 ---- */
+.mform { display: grid; gap: var(--s-4); }
+.mform[hidden] { display: none; }
+.mform fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+.mform__title { font-size: var(--fs-md); font-weight: 600; padding: 0 0 var(--s-3); margin-bottom: var(--s-2); width: 100%; border-bottom: 1px solid var(--c-ink); }
+.field__row { display: flex; gap: var(--s-2); position: relative; }
+.field__row .input { flex: 1; min-width: 0; }
+.field__row .btn { flex: none; min-height: 48px; }
+.field__msg:empty { display: none; }
+.field.is-ok .field__msg { color: var(--c-success); }
+.pw-toggle { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--c-muted); cursor: pointer; }
+.pw-toggle:hover, .pw-toggle[aria-pressed="true"] { color: var(--c-ink); }
+.field__row:has(.pw-toggle) .input { padding-right: 48px; }
+
+.mform__row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+.mform__links { display: flex; gap: var(--s-4); font-size: var(--fs-sm); color: var(--c-muted); }
+.mform__links a { min-height: 44px; display: inline-flex; align-items: center; }
+.mform__links a:hover { color: var(--c-ink); }
+.mform__done { margin: 0; font-size: var(--fs-sm); color: var(--c-success); }
+.mform__done:empty { display: none; }
+
+.social { display: grid; gap: var(--s-3); }
+.social__label { margin: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--s-3); font-size: var(--fs-xs); color: var(--c-muted); }
+.social__label::before, .social__label::after { content: ""; height: 1px; background: var(--c-line); }
+.social__btn { gap: var(--s-3); }
+.social__btn i { width: 10px; height: 10px; border-radius: 50%; background: var(--dot); }
+
+.join-cta { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); background: var(--c-surface); padding: var(--s-5); --c-muted: #63575a; }
+.join-cta div { display: grid; gap: var(--s-1); font-size: var(--fs-sm); }
+.join-cta span { color: var(--c-muted); font-size: var(--fs-xs); }
+.join-cta .btn { flex: none; }
+
+/* ---- 회원가입 ---- */
+.join { max-width: 640px; padding-top: var(--s-8); padding-bottom: var(--s-9); display: grid; gap: var(--s-6); }
+.join__head { display: flex; align-items: end; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; }
+.join__head h1 { margin: 0; }
+.join .steps { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--s-5); font-size: var(--fs-sm); color: var(--c-muted); }
+.join .steps li { display: flex; align-items: baseline; gap: var(--s-2); }
+.join .steps li + li::before { content: "→"; margin-right: var(--s-3); color: var(--c-line); }
+.join .steps span { font-family: var(--f-display); font-size: var(--fs-xs); }
+.join .steps [aria-current] { color: var(--c-ink); font-weight: 600; }
+
+.perk[hidden] { display: none; }
+.perk { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); align-items: center; background: var(--c-surface); padding: var(--s-4) var(--s-5); font-size: var(--fs-sm); }
+.perk b { color: var(--c-accent); font-weight: 600; }
+.perk span + span::before { content: "·"; margin-right: var(--s-5); color: var(--c-muted); }
+
+.join__form { gap: var(--s-7); }
+.terms ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.terms li { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: var(--s-3); border-bottom: 1px solid var(--c-line); }
+.terms li details { display: contents; }
+.terms li summary { font-size: var(--fs-xs); color: var(--c-muted); cursor: pointer; min-height: 44px; display: flex; align-items: center; list-style: none; }
+.terms li summary::-webkit-details-marker { display: none; }
+.terms li summary:hover { color: var(--c-ink); }
+.terms li details p { grid-column: 1 / -1; margin: 0 0 var(--s-3); padding: var(--s-3) var(--s-4); background: var(--c-paper); font-size: var(--fs-xs); color: var(--c-muted); line-height: 1.7; }
+.terms__all { font-weight: 600; font-size: var(--fs-md); padding-bottom: var(--s-2); border-bottom: 1px solid var(--c-ink); }
+.terms .field__msg { color: var(--c-error); }
+
+.pw-rules { list-style: none; margin: calc(var(--s-2) * -1) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); font-size: var(--fs-xs); color: var(--c-muted); }
+.pw-rules li::before { content: "○"; margin-right: var(--s-1); }
+.pw-rules li.is-ok { color: var(--c-success); }
+.pw-rules li.is-ok::before { content: "✓"; }
+
+.mform__summary { color: var(--c-error); font-size: var(--fs-sm); text-align: center; }
+
+.join__done { text-align: center; display: grid; justify-items: center; gap: var(--s-4); padding: var(--s-8) 0; outline: none; }
+.join__done[hidden] { display: none; }
+.join__done h2, .join__done p { margin: 0; }
+.join__done-cta { display: flex; gap: var(--s-3); flex-wrap: wrap; justify-content: center; margin-top: var(--s-3); }
+
+@media (max-width: 1024px) {
+  .member { grid-template-columns: 1fr; min-height: 0; }
+  .member__img { display: none; }
+  .member__body { padding-top: var(--s-8); padding-bottom: var(--s-9); }
+}
+@media (max-width: 768px) {
+  .join { padding-top: var(--s-6); }
+  .join-cta { flex-direction: column; align-items: stretch; }
+  .perk span + span::before { display: none; }
+  .join__done-cta { flex-direction: column; width: 100%; }
+}
+
+/* 데모 계정 안내 (로그인) */
+.demo-acc { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-4) var(--s-5); margin-bottom: var(--s-5); border: 1px dashed var(--c-accent); background: var(--c-paper); }
+.demo-acc p { margin: 0; display: grid; gap: 2px; font-size: var(--fs-sm); }
+.demo-acc span { color: var(--c-muted); font-size: var(--fs-xs); }
+.demo-acc .btn { flex: none; }
+
+/* 아이디 · 비밀번호 찾기 */
+.find-tabs { display: flex; gap: var(--s-5); font-size: var(--fs-sm); }
+.find-tabs a { min-height: 44px; display: inline-flex; align-items: center; color: var(--c-muted); border-bottom: 2px solid transparent; transition: color var(--dur) var(--ease); }
+.find-tabs a:hover { color: var(--c-ink); }
+.find-tabs [aria-current="page"] { color: var(--c-ink); font-weight: 600; border-bottom-color: var(--c-ink); }
+.find__result { display: grid; justify-items: center; gap: var(--s-4); padding: var(--s-7) var(--s-5); background: var(--c-paper); border: 1px solid var(--c-line); text-align: center; outline: none; }
+.find__result[hidden] { display: none; }
+.find__result p { margin: 0; }
+.find__result b { font-size: var(--fs-lg); }
+
+/* 마이페이지 배송지 수정 */
+.addr-form { margin-top: var(--s-4); padding: var(--s-5); background: var(--c-paper); border: 1px solid var(--c-line); }
+.addr-form__grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); }
+.addr-form__act { display: flex; justify-content: flex-end; gap: var(--s-2); }
+@media (max-width: 768px) {
+  .demo-acc { flex-wrap: wrap; }
+  .addr-form__grid { grid-template-columns: 1fr; }
+}
+.mform__done.is-err { color: var(--c-error); }

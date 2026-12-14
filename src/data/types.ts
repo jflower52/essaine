@@ -1,0 +1,118 @@
+// ESSAINE 데이터 타입: 상품 · 장바구니 · 회원 · 주문 · 게시글
+
+export type CateSlug = 'outer' | 'knit' | 'top' | 'dress' | 'bottom';
+export type Color = readonly [hex: string, name: string];
+
+export interface Category { slug: CateSlug; ko: string; en: string }
+
+export interface Product {
+  id: string;
+  cate: CateSlug;
+  cateKo: string;
+  name: string;
+  img: string;
+  hover: string;
+  alt: string;
+  price: number;
+  sale: number;
+  soldout: boolean;
+  newIn: boolean;
+  /** 최근 30일 판매 순위 */
+  rank: number;
+  /** 등록순(작을수록 최신) */
+  order: number;
+  colors: Color[];
+  /** 소재 */
+  mat: string;
+  /** 상세 제목 */
+  h: string;
+  /** 상세 설명 */
+  copy: string;
+}
+
+/** 예시 후기 (상품 상세 · 후기 게시판) */
+export interface SeedReview { p: string; st: number; w: string; d: string; o: string; b: string; t: string; img: string }
+
+/** 예시 상품 문의 */
+export interface SeedQna { id: string; c: string; p: string; t: string; w: string; d: string; s: boolean; done: boolean; q: string; a: string }
+
+export interface Notice { id: string; pin?: boolean; t: string; d: string; v: number; body: string[] }
+
+// ---------- 저장소(localStorage)에 들어가는 데이터 ----------
+export interface CartLine { id: string; color: string; size: string; qty: number; on: boolean }
+export interface LineItem { id: string; color: string; size: string; qty: number; unit?: number }
+
+export interface Coupon { id: string; name: string; rate?: number; max?: number; won?: number; min: number; until: string }
+export interface PointLog { d: string; t: string; v: number }
+export interface Address { name: string; phone: string; zip: string; a1: string; a2: string }
+
+export interface User {
+  id: string;
+  /** 데모용 해시(평문 저장 방지용, 보안 장치 아님) */
+  pw: string;
+  name: string;
+  phone: string;
+  mail: string;
+  birth?: string;
+  joined: string;
+  points: number;
+  pointLog: PointLog[];
+  coupons: Coupon[];
+  addr: Address | null;
+}
+
+export interface Sum { list: number; disc: number; pay: number; ship: number; coupon: number; point: number; total: number; earn: number }
+
+export type OrderState = 'pay' | 'ready' | 'ship' | 'done' | 'cancel';
+export type PayMethod = 'card' | 'bank' | 'phone';
+
+export interface Order {
+  no: string;
+  date: string;
+  user: string | null;
+  guestPw?: string | null;
+  state: OrderState;
+  items: LineItem[];
+  sum: Sum;
+  pay: PayMethod;
+  depositor?: string;
+  couponId?: string;
+  buyer: { name: string; phone: string; mail: string };
+  ship: Address & { memo: string };
+  reviewed: boolean;
+}
+
+export type BoardKind = 'notice' | 'qna' | 'review';
+
+/** 이 브라우저에서 쓴 글 */
+export interface UserPost {
+  id: string;
+  board: 'qna' | 'review';
+  pid: string;
+  title: string;
+  body: string;
+  cate: string;
+  rating: number;
+  opt: string;
+  orderNo: string;
+  photos: string[];
+  secret: boolean;
+  pw: string;
+  d: string;
+  w: string;
+}
+
+export interface Checkout { items: LineItem[]; from: 'cart' | 'buy' }
+
+export interface DemoState {
+  v: 1;
+  cart: CartLine[];
+  wish: string[];
+  users: User[];
+  me: string | null;
+  orders: Order[];
+  posts: UserPost[];
+  checkout: Checkout | null;
+  savedId: string;
+  seq: number;
+}
