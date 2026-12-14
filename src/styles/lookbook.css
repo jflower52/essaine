@@ -1,5 +1,5 @@
 /* =========================================================
-   ESSAINE — 룩북 (카페24: 추가 페이지 lookbook.html)
+   ESSAINE — 룩북
    ========================================================= */
 .lb__head { padding-top: var(--s-9); padding-bottom: var(--s-9); display: grid; gap: var(--s-4); justify-items: center; text-align: center; }
 .lb__season { margin: 0; font-family: var(--f-display); font-style: italic; font-size: var(--fs-lg); color: var(--c-accent); }

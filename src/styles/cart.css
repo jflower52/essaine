@@ -1,5 +1,5 @@
 /* =========================================================
-   ESSAINE — 장바구니 (카페24: order/basket.html)
+   ESSAINE — 장바구니
    ========================================================= */
 .cart { padding-top: var(--s-8); }
 .cart__head { display: flex; align-items: end; justify-content: space-between; gap: var(--s-5); flex-wrap: wrap; padding-bottom: var(--s-6); border-bottom: 1px solid var(--c-ink); }

@@ -1,5 +1,5 @@
 /* =========================================================
-   ESSAINE — 상품 검색 (카페24: product/search.html)
+   ESSAINE — 상품 검색
    ========================================================= */
 .srch { padding-top: var(--s-8); padding-bottom: var(--s-9); display: grid; gap: var(--s-6); }
 .srch [hidden] { display: none !important; }

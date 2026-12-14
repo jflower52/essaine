@@ -1,5 +1,5 @@
 /* =========================================================
-   ESSAINE — 주문서 · 주문 완료 (카페24: order/orderform.html, order/order_result.html)
+   ESSAINE — 주문서 · 주문 완료
    장바구니(cart.css)의 단계 표시 · 합계 상자를 함께 씁니다.
    ========================================================= */
 .ord [hidden] { display: none !important; }

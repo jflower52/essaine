@@ -1,5 +1,5 @@
 /* =========================================================
-   ESSAINE — 상품 목록 (카페24: product/list.html)
+   ESSAINE — 상품 목록
    ========================================================= */
 .plp { padding-bottom: var(--s-10); }
 .plp__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-4); padding: var(--s-5) 0 var(--s-6); }
