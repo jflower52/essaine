@@ -15,9 +15,11 @@ const BANK = '데모은행 000-000000-00-000 · 예금주 ESSAINE';
 export default function OrderDone() {
   const demo = useDemo();
   const { no = '' } = useParams();
-  const fresh = !!(useLocation().state as { fresh?: boolean } | null)?.fresh;
+  const nav = useLocation().state as { fresh?: boolean; guest?: boolean } | null;
+  const fresh = !!nav?.fresh;
   const o = demo.order(no);
-  const allowed = !!o && (!o.user || o.user === demo.state.me);
+  // 회원 주문: 로그인한 본인만. 비회원 주문: 결제 직후이거나 비회원 조회에서 비밀번호를 확인한 경우만.
+  const allowed = !!o && (o.user ? o.user === demo.state.me : fresh || !!nav?.guest);
   const title = !allowed ? '주문 상세' : fresh ? '주문 완료' : '주문 상세';
   useTitle(title);
   const box = useRef<HTMLElement>(null);
@@ -28,8 +30,8 @@ export default function OrderDone() {
       <main id="main" className="container cart ord">
         <div className="cart__head"><h1 className="t-h2 t-ko-head">{title}</h1><Steps cur={2} /></div>
         <div className="cart__empty ord__empty">
-          <p>{!o ? '주문 정보를 찾을 수 없습니다.' : '로그인한 회원 본인의 주문만 볼 수 있습니다.'}</p>
-          <Link className="btn btn--primary" to={o ? to.login({ next: to.orderDone(o.no) }) : to.cart}>{o ? '로그인' : '장바구니로 가기'}</Link>
+          <p>{!o ? '주문 정보를 찾을 수 없습니다.' : o.user ? '로그인한 회원 본인의 주문만 볼 수 있습니다.' : '비회원 주문은 주문 조회에서 주문자 이름과 비밀번호를 확인한 뒤 볼 수 있습니다.'}</p>
+          <Link className="btn btn--primary" to={!o ? to.cart : o.user ? to.login({ next: to.orderDone(o.no) }) : to.login({ tab: 'guest' })}>{!o ? '장바구니로 가기' : o.user ? '로그인' : '비회원 주문 조회'}</Link>
         </div>
       </main>
     );

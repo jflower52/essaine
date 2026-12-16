@@ -117,7 +117,8 @@ function GuestLookup() {
       setDone('일치하는 비회원 주문이 없습니다. 주문자 이름, 주문번호, 비밀번호를 확인해 주세요.');
       return;
     }
-    navigate(to.orderDone(o.no));
+    // 비밀번호를 확인한 경우에만 비회원 주문 상세가 열린다 (OrderDone의 guest 검사)
+    navigate(to.orderDone(o.no), { state: { guest: true } });
   };
   return (
     <form className="mform" noValidate onSubmit={submit}>
