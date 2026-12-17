@@ -81,3 +81,22 @@ describe('후기 적립금', () => {
     expect(points()).toBe(p0);
   });
 });
+
+describe('결제 두 번 누름', () => {
+  test('같은 주문서로 두 번 결제해도 주문 · 적립금 차감은 한 번', () => {
+    demo.reset();
+    demo.login('demo', 'demo1234');
+    const u = demo.user()!;
+    const n0 = demo.myOrders().length;
+    const items = [{ id: 'trench', color: '베이지', size: 'M', qty: 1, unit: 329000 }];
+    demo.setCheckout(items, 'buy');
+    const o = {
+      user: u.id, guestPw: null, items, sum: calc(items, { point: u.points }), pay: 'card' as const, depositor: '', couponId: '',
+      buyer: { name: u.name, phone: u.phone, mail: u.mail }, ship: { name: u.name, phone: u.phone, zip: '04524', a1: '서울 중구 세종대로', a2: '', memo: '' },
+    };
+    expect(demo.placeOrder(o)).not.toBeNull();
+    expect(demo.placeOrder(o)).toBeNull();
+    expect(demo.myOrders().length).toBe(n0 + 1);
+    expect(demo.user()!.points).toBe(0);
+  });
+});

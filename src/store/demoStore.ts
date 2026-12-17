@@ -232,7 +232,9 @@ export const demo = {
     commit();
   },
   checkout: () => S.checkout,
+  /** 주문서가 이미 비었으면(방금 주문함) null: 결제 버튼을 두 번 눌러도 주문 · 차감은 한 번 */
   placeOrder(o: Omit<Order, 'no' | 'date' | 'state' | 'reviewed'>) {
+    if (!S.checkout) return null;
     const date = ymd(new Date());
     const u = currentUser();
     const order: Order = {

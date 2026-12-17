@@ -107,6 +107,7 @@ function OrderForm({ items }: { items: { id: string; color: string; size: string
       buyer: { name: t('o-name'), phone: t('o-phone'), mail: t('o-mail') },
       ship,
     });
+    if (!order) return;
     navigate(to.orderDone(order.no), { replace: true, state: { fresh: true } });
   };
 
