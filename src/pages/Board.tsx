@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BOARD_NAMES, isBoard, NOTICES, QNA_CATES, SEED_QNA, SEED_REVIEWS } from '../data/boardPosts';
+import { BOARD_NAMES, isBoard, NOTICES, QNA_CATES, qnaRows, reviewRows, SEED_QNA, SEED_REVIEWS } from '../data/boardPosts';
 import type { BoardName } from '../data/boardPosts';
 import { byId, useDemo } from '../store/demoStore';
 import { LockIcon, Stars } from '../components/Icons';
@@ -31,14 +31,10 @@ export default function Board() {
 
   const hit = (text: string) => !q || text.includes(q);
   const notices = NOTICES.filter(n => hit(n.t));
-  const qnas = [
-    ...demo.posts('qna').map(p => ({ id: p.id, c: p.cate, p: p.pid, t: p.title, w: p.w, d: p.d, s: p.secret, done: false })),
-    ...SEED_QNA,
-  ].filter(x => hit(x.t) && (qcate === '전체' || x.c === qcate));
-  const reviews = [
-    ...demo.posts('review').map(p => ({ key: p.id, p: p.pid, st: p.rating, w: p.w, d: p.d, o: p.opt, b: '', title: p.title, t: p.body, img: '', photo: p.photos[0] || '' })),
-    ...SEED_REVIEWS.map((r, i) => ({ key: `s${i}`, ...r, title: '', photo: '' })),
-  ].filter(r => hit(`${r.title} ${r.t}`) && (!photoOnly || r.img || r.photo));
+  const qnas = qnaRows(demo.posts('qna'), SEED_QNA)
+    .filter(x => hit(x.t) && (qcate === '전체' || x.c === qcate));
+  const reviews = reviewRows(demo.posts('review'), SEED_REVIEWS)
+    .filter(r => hit(`${r.title} ${r.t}`) && (!photoOnly || r.img || r.photos.length));
 
   const search = (e: FormEvent) => { e.preventDefault(); setQ(input.trim()); };
   const empty = <p className="bd__empty">검색 결과가 없습니다.</p>;
@@ -126,7 +122,7 @@ export default function Board() {
                     <p className="rvb__text">{r.title && <><b>{r.title}</b>{' '}</>}{r.t}</p>
                   </div>
                   {r.img && <img className="rvb__img" src={img(r.img, 240, 240)} alt={`구매자가 올린 ${p.name} 착용 사진`} width={112} height={112} loading="lazy" />}
-                  {r.photo && <img className="rvb__img" src={r.photo} alt={`구매자가 올린 ${p.name} 사진`} width={112} height={112} />}
+                  {r.photos[0] && <img className="rvb__img" src={r.photos[0]}alt={`구매자가 올린 ${p.name} 사진`} width={112} height={112} />}
                 </li>
               );
             })}

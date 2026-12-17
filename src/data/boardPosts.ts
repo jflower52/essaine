@@ -1,5 +1,5 @@
 // 게시판 글 목록을 한 모양으로 모으기: 예시 글 + 이 브라우저에서 쓴 글
-import type { Notice, SeedQna, UserPost } from './types';
+import type { Notice, SeedQna, SeedReview, UserPost } from './types';
 import { NOTICES, SEED_QNA } from './board';
 import { SEED_REVIEWS } from './products';
 
@@ -8,6 +8,18 @@ export type BoardName = keyof typeof BOARD_NAMES;
 /** 상품 Q&A 분류: 글쓰기 선택지와 목록 필터가 같이 씀 */
 export const QNA_CATES = ['상품', '배송', '교환·반품', '기타'];
 export const isBoard = (b: string | null): b is BoardName => !!b && b in BOARD_NAMES;
+
+/** 목록용 후기: 이 브라우저에서 쓴 후기 + 예시 후기를 같은 모양으로 (게시판 · 상품 상세 공통) */
+export const reviewRows = (user: UserPost[], seed: SeedReview[]) => [
+  ...user.map(r => ({ key: r.id, p: r.pid, st: r.rating, w: r.w, d: r.d, o: r.opt, b: '', title: r.title, t: r.body, img: '', photos: r.photos })),
+  ...seed.map((r, i) => ({ key: `s${i}`, ...r, title: '', photos: [] as string[] })),
+];
+
+/** 목록용 문의: 이 브라우저에서 쓴 문의 + 예시 문의 (게시판 · 상품 상세 공통) */
+export const qnaRows = (user: UserPost[], seed: SeedQna[]) => [
+  ...user.map(q => ({ id: q.id, c: q.cate, p: q.pid, t: q.title, w: q.w, d: q.d, s: q.secret, done: false })),
+  ...seed,
+];
 
 export type ReadablePost =
   | { kind: 'notice'; id: string; title: string; n: Notice }

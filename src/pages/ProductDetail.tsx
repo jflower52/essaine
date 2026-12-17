@@ -4,6 +4,7 @@ import type { FormEvent, TouchEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { JACKET, PRODUCTS, SEED_REVIEWS } from '../data/products';
 import { SEED_QNA } from '../data/board';
+import { qnaRows, reviewRows } from '../data/boardPosts';
 import type { Product } from '../data/types';
 import { byId, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
@@ -171,20 +172,15 @@ function ProductDetail({ p }: { p: Product }) {
   const storyImg: [string, string] = isJ ? JACKET.gallery[2] : [p.hover || p.img, p.alt];
 
   // ---- 후기: 이 브라우저에서 쓴 후기 + 예시 후기 ----
-  const userRv = demo.posts('review').filter(r => r.pid === p.id)
-    .map(r => ({ key: r.id, w: r.w, d: r.d, st: r.rating, o: r.opt, b: '', title: r.title, t: r.body, img: '', photos: r.photos }));
-  const seedRv = (isJ ? JACKET.reviews : SEED_REVIEWS.filter(r => r.p === p.id))
-    .map((r, i) => ({ key: `s${i}`, w: r.w, d: r.d, st: r.st, o: r.o, b: r.b, title: '', t: r.t, img: r.img, photos: [] as string[] }));
-  const reviews = [...userRv, ...seedRv];
+  const userRv = demo.posts('review').filter(r => r.pid === p.id);
+  const seedRv = isJ ? JACKET.reviews : SEED_REVIEWS.filter(r => r.p === p.id);
+  const reviews = reviewRows(userRv, seedRv);
   const rvCount = (isJ ? JACKET.count : seedRv.length) + userRv.length;
-  const rvSum = (isJ ? JACKET.score * JACKET.count : seedRv.reduce((s, r) => s + r.st, 0)) + userRv.reduce((s, r) => s + r.st, 0);
+  const rvSum = (isJ ? JACKET.score * JACKET.count : seedRv.reduce((s, r) => s + r.st, 0)) + userRv.reduce((s, r) => s + r.rating, 0);
   const score = rvCount ? rvSum / rvCount : 0;
 
   // ---- 상품 문의 ----
-  const qnas = [
-    ...demo.posts('qna').filter(q => q.pid === p.id).map(q => ({ id: q.id, c: q.cate, t: q.title, w: q.w, d: q.d, s: q.secret, done: false })),
-    ...SEED_QNA.filter(q => q.p === p.id),
-  ];
+  const qnas = qnaRows(demo.posts('qna').filter(q => q.pid === p.id), SEED_QNA.filter(q => q.p === p.id));
 
   // ---- 함께 입기 좋은 옷 ----
   const related = useMemo(() => (isJ
