@@ -77,6 +77,8 @@ export interface Order {
   pay: PayMethod;
   depositor?: string;
   couponId?: string;
+  /** 쓴 쿠폰 원본: 주문을 취소하면 회원에게 돌려줌 */
+  coupon?: Coupon;
   buyer: { name: string; phone: string; mail: string };
   ship: Address & { memo: string };
   reviewed: boolean;

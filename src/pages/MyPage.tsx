@@ -91,7 +91,7 @@ function Orders() {
   const action = (o: Order) => {
     if (o.state === 'ship') return <span className="t-sm t-muted">택배사 전달 완료</span>;
     if (o.state === 'pay' || o.state === 'ready') {
-      return <button className="btn btn--line btn--sm" type="button" onClick={() => { if (demo.cancelOrder(o.no)) setMsg('주문을 취소했습니다. 사용한 적립금은 돌려 드렸고, 데모라 실제 환불은 없습니다.'); }}>주문 취소</button>;
+      return <button className="btn btn--line btn--sm" type="button" onClick={() => { if (demo.cancelOrder(o.no)) setMsg('주문을 취소했습니다. 사용한 적립금과 쿠폰은 돌려 드렸고, 데모라 실제 환불은 없습니다.'); }}>주문 취소</button>;
     }
     if (o.state === 'cancel') return <span className="t-sm t-muted">환불 접수</span>;
     if (o.reviewed) return <span className="t-sm t-muted">후기 작성 완료</span>;

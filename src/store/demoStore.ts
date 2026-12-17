@@ -227,15 +227,16 @@ export const demo = {
   checkout: () => S.checkout,
   placeOrder(o: Omit<Order, 'no' | 'date' | 'state' | 'reviewed'>) {
     const date = ymd(new Date());
+    const u = currentUser();
     const order: Order = {
       ...o,
+      coupon: o.couponId ? u?.coupons.find(c => c.id === o.couponId) : undefined,
       no: orderNo(date, 1000 + S.seq++ * 7 + Math.floor(Math.random() * 7)),
       date,
       state: o.pay === 'bank' ? 'pay' : 'ready',
       reviewed: false,
     };
     S.orders = [order, ...S.orders];
-    const u = currentUser();
     if (u) {
       const next: User = { ...u, coupons: o.couponId ? u.coupons.filter(c => c.id !== o.couponId) : u.coupons };
       if (o.sum.point) {
@@ -262,6 +263,10 @@ export const demo = {
       S.users = S.users.map(u => (u.id === o.user
         ? { ...u, points: u.points + o.sum.point, pointLog: [{ d: ymd(new Date()), t: '주문 취소로 돌려받음', v: o.sum.point }, ...u.pointLog] }
         : u));
+    }
+    const c = o.coupon;
+    if (o.user && c) {
+      S.users = S.users.map(u => (u.id === o.user && !u.coupons.some(x => x.id === c.id) ? { ...u, coupons: [...u.coupons, c] } : u));
     }
     commit();
     return true;
