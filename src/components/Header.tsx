@@ -85,7 +85,9 @@ export default function Header() {
 
       <div className={`drawer${open ? ' is-open' : ''}`} id="drawer" inert={!open}>
         <div className="drawer__dim" onClick={close} />
-        <div className="drawer__panel" role="dialog" aria-modal="true" aria-label="전체 메뉴" ref={panel}>
+        {/* 링크·버튼을 누르면 닫음: ?cate=만 바뀌는 이동이나 같은 주소를 다시 눌러도 닫히게 */}
+        <div className="drawer__panel" role="dialog" aria-modal="true" aria-label="전체 메뉴" ref={panel}
+          onClick={e => { if ((e.target as Element).closest('a, button')) setOpen(false); }}>
           <div className="drawer__top">
             <Link to={to.home} className="logo">ESSAINE</Link>
             <button className="icon-btn" type="button" aria-label="메뉴 닫기" onClick={close}><CloseIcon /></button>
