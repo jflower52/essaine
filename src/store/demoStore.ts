@@ -7,7 +7,7 @@
 import { useSyncExternalStore } from 'react';
 import { PRODUCTS } from '../data/products';
 import type {
-  CartLine, Checkout, DemoState, LineItem, Order, Product, Sum, User, UserPost,
+  CartLine, Checkout, Coupon, DemoState, LineItem, Order, Product, Sum, User, UserPost,
 } from '../data/types';
 import { daysFrom, hash, maskId, priceOf, ymd } from '../lib/format';
 
@@ -33,6 +33,10 @@ export const calc = (items: { id: string; qty: number }[], { coupon = 0, point =
   const goods = Math.max(0, pay - coupon - point);
   return { list, disc: list - pay, pay, ship, coupon, point, total: goods + ship, earn: Math.floor(goods * 0.01) };
 };
+
+/** 쿠폰 할인액: 정률은 10원 단위 내림 후 최대 금액까지, 정액은 그대로 */
+export const couponAmt = (c: Coupon | undefined, pay: number) =>
+  !c ? 0 : c.rate ? Math.min(c.max!, Math.floor((pay * c.rate) / 1000) * 10) : c.won!;
 
 // ---------- 처음 방문할 때 넣어 두는 예시 데이터 ----------
 const orderNo = (date: string, n: number) => `${date.replaceAll('-', '')}-${String(n).padStart(7, '0')}`;

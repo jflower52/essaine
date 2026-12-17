@@ -99,6 +99,7 @@ essaine-react/
 │  │  └─ Toast.tsx · Icons.tsx                  알림 · 아이콘
 │  ├─ store/
 │  │  ├─ demoStore.ts     장바구니 · 관심상품 · 회원 · 주문 · 게시글 저장소
+│  │  ├─ demoStore.test.ts 금액 계산 테스트
 │  │  └─ toast.ts         알림 상태
 │  ├─ data/
 │  │  ├─ products.ts      상품 16종 · 예시 후기
@@ -129,6 +130,7 @@ essaine-react/
 npm install
 npm run dev            # 개발 서버 http://localhost:5520/essaine/
 npm run build          # dist/ 에 배포용 파일 만들기
+npm test               # 금액 계산(상품·할인·쿠폰·적립금) 테스트
 npm run preview:pages  # GitHub Pages처럼 dist 미리 보기 http://localhost:5530/essaine/
 ```
 

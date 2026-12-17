@@ -1,0 +1,48 @@
+// 금액 계산 테스트: npm test
+import { describe, expect, test } from 'vitest';
+import { calc, couponAmt } from './demoStore';
+
+describe('calc', () => {
+  test('할인가 상품: 정가·할인·적립금(1%)', () => {
+    // shirtdress 정가 179,000 → 할인가 143,200
+    expect(calc([{ id: 'shirtdress', qty: 2 }])).toEqual({
+      list: 358000, disc: 71600, pay: 286400, ship: 0, coupon: 0, point: 0, total: 286400, earn: 2864,
+    });
+  });
+
+  test('쿠폰과 적립금은 상품 금액에서 빼고, 적립은 뺀 금액 기준', () => {
+    const s = calc([{ id: 'jacket', qty: 1 }], { coupon: 23900, point: 5000 });
+    expect(s.total).toBe(239000 - 23900 - 5000);
+    expect(s.earn).toBe(2101);
+  });
+
+  test('쿠폰+적립금이 상품 금액보다 커도 0원 아래로 내려가지 않음', () => {
+    const s = calc([{ id: 'blouse', qty: 1 }], { coupon: 90000, point: 20000 });
+    expect(s.total).toBe(0);
+    expect(s.earn).toBe(0);
+  });
+
+  test('빈 주문과 없는 상품은 0원, 배송비 없음', () => {
+    expect(calc([]).total).toBe(0);
+    expect(calc([{ id: 'nope', qty: 3 }])).toMatchObject({ pay: 0, ship: 0, total: 0 });
+  });
+});
+
+describe('couponAmt', () => {
+  const rate10 = { id: 'new10', name: '10%', rate: 10, max: 30000, min: 0, until: '2099-12-31' };
+  const won5000 = { id: 'bday', name: '5천원', won: 5000, min: 70000, until: '2099-12-31' };
+
+  test('정률: 10원 단위 내림', () => {
+    expect(couponAmt(rate10, 239000)).toBe(23900);
+    expect(couponAmt(rate10, 12345)).toBe(1230);
+  });
+
+  test('정률: 최대 할인 금액에서 멈춤', () => {
+    expect(couponAmt(rate10, 400000)).toBe(30000);
+  });
+
+  test('정액 쿠폰과 쿠폰 없음', () => {
+    expect(couponAmt(won5000, 100000)).toBe(5000);
+    expect(couponAmt(undefined, 100000)).toBe(0);
+  });
+});

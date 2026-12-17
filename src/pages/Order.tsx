@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Coupon, PayMethod } from '../data/types';
-import { byId, calc, useDemo } from '../store/demoStore';
+import { byId, calc, couponAmt, useDemo } from '../store/demoStore';
 import Field from '../components/Field';
 import OrderItems from '../components/OrderItems';
 import Steps from '../components/Steps';
@@ -49,8 +49,7 @@ function OrderForm({ items }: { items: { id: string; color: string; size: string
   // ---- 금액 · 쿠폰 ----
   const base = useMemo(() => calc(items), [items]);
   const coupons: Coupon[] = u ? u.coupons : [];
-  const couponAmt = (c?: Coupon) => (!c ? 0 : c.rate ? Math.min(c.max!, Math.floor((base.pay * c.rate) / 1000) * 10) : c.won!);
-  const [couponId, setCouponId] = useState(() => coupons.filter(c => base.pay >= c.min).sort((a, b) => couponAmt(b) - couponAmt(a))[0]?.id || '');
+  const [couponId, setCouponId] = useState(() => coupons.filter(c => base.pay >= c.min).sort((a, b) => couponAmt(b, base.pay) - couponAmt(a, base.pay))[0]?.id || '');
   const [pointIn, setPointIn] = useState('');
 
   const f = useForm({
@@ -80,7 +79,7 @@ function OrderForm({ items }: { items: { id: string; color: string; size: string
     if (on) { f.set('r-name', v['o-name']); f.set('r-phone', v['o-phone']); }
   };
 
-  const coupon = couponAmt(coupons.find(c => c.id === couponId));
+  const coupon = couponAmt(coupons.find(c => c.id === couponId), base.pay);
   const maxPoint = u ? Math.max(0, Math.min(u.points, base.pay - coupon)) : 0;
   const point = Math.min(Math.floor((+pointIn || 0) / 100) * 100, Math.floor(maxPoint / 100) * 100);
   const sum = calc(items, { coupon, point: Math.max(0, point) });
@@ -172,7 +171,7 @@ function OrderForm({ items }: { items: { id: string; color: string; size: string
                       const ok = base.pay >= c.min;
                       return (
                         <option key={c.id} value={c.id} disabled={!ok}>
-                          {c.name} · {c.rate ? `${c.rate}% (최대 ${won(c.max!)})` : won(c.won!)}{ok ? ` · ${won(couponAmt(c))} 할인` : ` · ${won(c.min)} 이상 구매 시`}
+                          {c.name} · {c.rate ? `${c.rate}% (최대 ${won(c.max!)})` : won(c.won!)}{ok ? ` · ${won(couponAmt(c, base.pay))} 할인` : ` · ${won(c.min)} 이상 구매 시`}
                         </option>
                       );
                     })}
