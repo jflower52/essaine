@@ -62,12 +62,9 @@ essaine-react/
 ├─ .github/workflows/
 │  └─ deploy.yml          main에 올리면 빌드 후 GitHub Pages에 자동 배포
 ├─ public/                빌드 때 그대로 복사되는 파일
-│  ├─ design-system.html  디자인 가이드 페이지
-│  └─ css/
-│     ├─ tokens.css       디자인 가이드용 색상·간격 변수
-│     └─ components.css   디자인 가이드용 공통 부품
+│  └─ design-system.html  디자인 가이드 페이지 (CSS는 src/styles 원본을 씀)
 ├─ scripts/
-│  ├─ spa-fallback.mjs    빌드 후 404.html 만들기 (깊은 주소 처리)
+│  ├─ spa-fallback.mjs    빌드 후 404.html 만들기 (깊은 주소 처리) · 가이드 CSS 복사
 │  └─ pages-preview.mjs   GitHub Pages처럼 미리 보는 서버
 ├─ src/
 │  ├─ main.tsx            시작점: 라우터 · 공통 스타일 불러오기

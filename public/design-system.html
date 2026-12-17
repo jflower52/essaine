@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ESSAINE 디자인 가이드 v1.0</title>
 <meta name="description" content="ESSAINE 쇼핑몰의 색상, 타이포그래피, 로고, 버튼·폼·상품카드 컴포넌트 기준">
-<link rel="stylesheet" href="css/tokens.css">
-<link rel="stylesheet" href="css/components.css">
+<!-- 사이트와 같은 CSS: 개발 서버는 src/styles를 그대로, 빌드는 scripts/spa-fallback.mjs가 dist에 복사 -->
+<link rel="stylesheet" href="src/styles/tokens.css">
+<link rel="stylesheet" href="src/styles/components.css">
 <style>
   /* ---- 가이드 문서 전용 레이아웃 (쇼핑몰에는 쓰지 않음) ---- */
   .ds { display: grid; grid-template-columns: 200px 1fr; gap: var(--s-8); align-items: start; padding-top: var(--s-8); padding-bottom: var(--s-10); }
