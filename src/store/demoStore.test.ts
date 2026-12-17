@@ -1,6 +1,6 @@
 // 금액 계산 테스트: npm test
-import { describe, expect, test } from 'vitest';
-import { calc, couponAmt } from './demoStore';
+import { describe, expect, test, vi } from 'vitest';
+import { calc, couponAmt, demo } from './demoStore';
 
 describe('calc', () => {
   test('할인가 상품: 정가·할인·적립금(1%)', () => {
@@ -44,5 +44,40 @@ describe('couponAmt', () => {
   test('정액 쿠폰과 쿠폰 없음', () => {
     expect(couponAmt(won5000, 100000)).toBe(5000);
     expect(couponAmt(undefined, 100000)).toBe(0);
+  });
+});
+
+describe('후기 적립금', () => {
+  // 테스트는 Node에서 돌아 브라우저 저장 공간이 없음: 메모리로 대신
+  const mem = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v), removeItem: (k: string) => mem.delete(k) });
+
+  const review = (orderNo: string) => demo.addPost({
+    board: 'review', pid: 'cashknit', title: '후기', body: '후기 내용입니다', cate: '', rating: 5, opt: '', orderNo, photos: ['x'], secret: false, pw: '',
+  });
+  const setup = () => {
+    demo.reset();
+    demo.login('demo', 'demo1234');
+    const done = demo.myOrders().find(o => o.state === 'done' && !o.reviewed)!;
+    const ship = demo.myOrders().find(o => o.state === 'ship')!;
+    return { done, ship, points: () => demo.user()!.points };
+  };
+
+  test('배송 완료된 내 주문에서 쓴 사진 후기: 2,000원, 주문당 한 번', () => {
+    const { done, points } = setup();
+    const p0 = points();
+    review(done.no);
+    expect(points()).toBe(p0 + 2000);
+    expect(demo.order(done.no)!.reviewed).toBe(true);
+    review(done.no);
+    expect(points()).toBe(p0 + 2000);
+  });
+
+  test('주문 없이 쓴 후기, 배송 중인 주문의 후기는 적립 없음', () => {
+    const { ship, points } = setup();
+    const p0 = points();
+    review('');
+    review(ship.no);
+    expect(points()).toBe(p0);
   });
 });

@@ -288,13 +288,16 @@ export const demo = {
     const post: UserPost = { id: 'u' + Date.now().toString(36), d: ymd(new Date()), w: S.me ? maskId(S.me) : '비회원', ...p };
     S.posts = [post, ...S.posts];
     const u = currentUser();
-    if (post.board === 'review' && u) {
+    // 적립은 배송 완료된 내 주문에서 쓴 후기만, 주문 하나에 한 번
+    const paid = post.board === 'review' && u
+      && S.orders.find(o => o.no === post.orderNo && o.user === u.id && o.state === 'done' && !o.reviewed);
+    if (u && paid) {
       const photo = post.photos.length > 0;
       const v = photo ? 2000 : 500;
       S.users = S.users.map(x => (x.id === u.id
         ? { ...x, points: x.points + v, pointLog: [{ d: post.d, t: photo ? '사진 후기 작성' : '후기 작성', v }, ...x.pointLog] }
         : x));
-      if (post.orderNo) S.orders = S.orders.map(o => (o.no === post.orderNo ? { ...o, reviewed: true } : o));
+      S.orders = S.orders.map(o => (o.no === paid.no ? { ...o, reviewed: true } : o));
     }
     try {
       commit(true);

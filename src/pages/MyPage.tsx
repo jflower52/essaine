@@ -159,7 +159,7 @@ function Benefit({ u }: { u: User }) {
             <tbody>
               {u.pointLog.length ? u.pointLog.map((l, i) => (
                 <tr key={i}><td>{dot(l.d)}</td><td>{l.t}</td><td className={l.v > 0 ? 'is-plus' : 'is-minus'}>{l.v > 0 ? '+' : '−'}{won(Math.abs(l.v))}</td></tr>
-              )) : <tr><td colSpan={3}>아직 적립금 내역이 없습니다. 후기를 쓰면 500원, 사진 후기는 2,000원을 드립니다.</td></tr>}
+              )) : <tr><td colSpan={3}>아직 적립금 내역이 없습니다. 배송 완료된 주문에 후기를 쓰면 500원, 사진 후기는 2,000원을 드립니다.</td></tr>}
             </tbody>
           </table>
         </div>
