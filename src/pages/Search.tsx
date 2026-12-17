@@ -38,7 +38,8 @@ export default function Search() {
   const key = (p: Product) => (sort === 'rank' ? p.rank : priceOf(p));
   const shown = hit.filter(p => cur === 'all' || p.cate === cur).sort((a, b) => (sort === 'high' ? key(b) - key(a) : key(a) - key(b)));
 
-  const go = (q: string) => setParams(q.trim() ? { q: q.trim() } : {}, { replace: true });
+  // 검색어마다 기록을 남겨 뒤로 가기로 앞 검색어에 돌아감 (같은 검색어는 기록을 늘리지 않음)
+  const go = (q: string) => { if (q.trim() !== term) setParams(q.trim() ? { q: q.trim() } : {}); };
   const submit = (e: FormEvent) => { e.preventDefault(); go(input); };
 
   return (
@@ -51,7 +52,7 @@ export default function Search() {
       </form>
       <div className="srch__pop">
         <p>인기 검색어</p>
-        <ol>{POPULAR.map((k, i) => <li key={k}><Link to={to.search(k)} replace><span>{i + 1}</span>{k}</Link></li>)}</ol>
+        <ol>{POPULAR.map((k, i) => <li key={k}><Link to={to.search(k)}><span>{i + 1}</span>{k}</Link></li>)}</ol>
       </div>
 
       {hit.length > 0 && (

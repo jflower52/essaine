@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDemo } from '../store/demoStore';
+import { toast } from '../store/toast';
 import Field from '../components/Field';
 import { hash, img } from '../lib/format';
 import { focusFirst, useForm } from '../lib/useForm';
@@ -10,6 +11,7 @@ import { safeNext, to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
 
 type Tab = 'member' | 'guest';
+const socialDemo = () => toast('데모에서는 간편 로그인을 쓸 수 없습니다. demo / demo1234로 로그인해 주세요.');
 
 export default function Login() {
   useTitle('로그인');
@@ -86,8 +88,8 @@ function MemberLogin() {
 
       <div className="social">
         <p className="social__label"><span>간편 로그인</span></p>
-        <a className="btn btn--line btn--block social__btn" href="#" onClick={e => e.preventDefault()}><i style={{ '--dot': '#fee500' } as React.CSSProperties} aria-hidden="true" />카카오 계정으로 로그인</a>
-        <a className="btn btn--line btn--block social__btn" href="#" onClick={e => e.preventDefault()}><i style={{ '--dot': '#03c75a' } as React.CSSProperties} aria-hidden="true" />네이버 계정으로 로그인</a>
+        <button className="btn btn--line btn--block social__btn" type="button" onClick={socialDemo}><i style={{ '--dot': '#fee500' } as React.CSSProperties} aria-hidden="true" />카카오 계정으로 로그인</button>
+        <button className="btn btn--line btn--block social__btn" type="button" onClick={socialDemo}><i style={{ '--dot': '#03c75a' } as React.CSSProperties} aria-hidden="true" />네이버 계정으로 로그인</button>
       </div>
 
       <div className="join-cta">
