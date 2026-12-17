@@ -7,7 +7,7 @@ import { byId, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import ProductCard from '../components/ProductCard';
 import Field from '../components/Field';
-import { digits, dot, formatPhone, img, maskPhone, RE, won } from '../lib/format';
+import { digits, dot, formatPhone, img, maskPhone, RE, toDate, won } from '../lib/format';
 import { focusFirst, useForm } from '../lib/useForm';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
@@ -84,7 +84,7 @@ function Orders() {
   const from = new Date();
   from.setMonth(from.getMonth() - months);
   from.setHours(0, 0, 0, 0);
-  const shown = demo.myOrders().filter(o => new Date(o.date) >= from);
+  const shown = demo.myOrders().filter(o => toDate(o.date) >= from);
   const counts = { pay: 0, ready: 0, ship: 0, done: 0 };
   shown.forEach(o => { if (o.state in counts) counts[o.state as keyof typeof counts]++; });
 

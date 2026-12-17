@@ -11,8 +11,11 @@ export const priceOf = (p: Product) => p.sale || p.price;
 export const saleRate = (p: Product) => Math.round((1 - p.sale / p.price) * 100);
 
 const pad = (n: number) => String(n).padStart(2, '0');
+/** 'YYYY-MM-DD'를 그 지역 자정으로 읽음(new Date('YYYY-MM-DD')는 UTC라 서쪽 시간대에서 하루 빠름) */
+export const toDate = (d: Date | string) =>
+  typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T00:00') : new Date(d);
 export const ymd = (d: Date | string) => {
-  const x = new Date(d);
+  const x = toDate(d);
   return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
 };
 export const dot = (d: Date | string) => ymd(d).replaceAll('-', '.');

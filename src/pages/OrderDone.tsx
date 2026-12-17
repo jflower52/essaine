@@ -5,7 +5,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { useDemo } from '../store/demoStore';
 import OrderItems from '../components/OrderItems';
 import Steps from '../components/Steps';
-import { dot, maskPhone, won } from '../lib/format';
+import { dot, maskPhone, toDate, won } from '../lib/format';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
 import { PAY_LABEL, STATE_LABEL } from '../lib/labels';
@@ -37,7 +37,7 @@ export default function OrderDone() {
     );
   }
 
-  const due = new Date(o.date);
+  const due = toDate(o.date);
   due.setDate(due.getDate() + 3);
   const rows: [string, string][] = [
     ['주문번호', o.no], ['주문일', dot(o.date)], ['주문 상태', STATE_LABEL[o.state]], ['결제 수단', PAY_LABEL[o.pay] || o.pay],
