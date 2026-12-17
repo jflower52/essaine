@@ -1,5 +1,5 @@
 // 관심상품 하트: 같은 상품의 하트는 화면 어디서든 같은 상태
-import { useDemo } from '../store/demoStore';
+import { byId, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import { to } from '../lib/routes';
 import { HeartIcon } from './Icons';
@@ -13,7 +13,7 @@ export default function WishButton({ id, className = 'prd-card__wish' }: Props) 
     <button
       className={className}
       type="button"
-      aria-label={on ? '관심상품 해제' : '관심상품 담기'}
+      aria-label={`${byId(id)?.name ?? ''} 관심상품`}
       aria-pressed={on}
       onClick={() => {
         const added = demo.toggleWish(id);

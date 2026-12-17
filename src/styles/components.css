@@ -132,6 +132,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .swatch:hover { transform: scale(1.1); }
 .swatch.is-active { outline: 1px solid var(--c-ink); }
+.swatch:has(input:focus-visible) { outline: 2px solid var(--c-accent); } /* 상품 상세 컬러: 안에 숨긴 라디오에 키보드 포커스 */
 .swatches--sm .swatch { width: 12px; height: 12px; }
 
 /* ---------- Badge ---------- */

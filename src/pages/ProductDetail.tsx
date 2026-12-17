@@ -111,9 +111,11 @@ function OptionForm({ p, actionsRef }: { p: Product; actionsRef: React.RefObject
     <form className="opt" noValidate onSubmit={submit}>
       <fieldset className="opt__group">
         <legend>컬러 <span>{color}</span></legend>
-        <div className="swatches" role="radiogroup" aria-label="컬러">
+        <div className="swatches">
           {p.colors.map(([hex, name]) => (
-            <button key={name} className={`swatch${name === color ? ' is-active' : ''}`} type="button" role="radio" aria-checked={name === color} aria-label={name} style={{ '--sw': hex } as React.CSSProperties} onClick={() => setColor(name)} />
+            <label key={name} className={`swatch${name === color ? ' is-active' : ''}`} style={{ '--sw': hex } as React.CSSProperties}>
+              <input className="sr-only" type="radio" name="color" value={name} checked={name === color} onChange={() => setColor(name)} aria-label={name} />
+            </label>
           ))}
         </div>
       </fieldset>
