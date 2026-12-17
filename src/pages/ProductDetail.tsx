@@ -10,6 +10,7 @@ import { byId, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import ProductCard, { badgeClass, badgeOf } from '../components/ProductCard';
 import WishButton from '../components/WishButton';
+import QtyInput from '../components/QtyInput';
 import { ChevIcon, LockIcon, Stars } from '../components/Icons';
 import { clamp, dot, img, priceOf, saleRate, won } from '../lib/format';
 import { to } from '../lib/routes';
@@ -135,7 +136,7 @@ function OptionForm({ p, actionsRef }: { p: Product; actionsRef: React.RefObject
             <span>{key.replace('/', ' / ')}</span>
             <div className="qty">
               <button type="button" aria-label={`${key} 수량 줄이기`} onClick={() => setQty(key, q - 1)}>−</button>
-              <input type="number" min={1} max={9} value={q} aria-label={`${key} 수량`} onChange={e => setQty(key, parseInt(e.target.value, 10))} />
+              <QtyInput value={q} label={`${key} 수량`} onChange={n => setQty(key, n)} />
               <button type="button" aria-label={`${key} 수량 늘리기`} onClick={() => setQty(key, q + 1)}>+</button>
             </div>
             <span className="picked__price">{won(unit * q)}</span>

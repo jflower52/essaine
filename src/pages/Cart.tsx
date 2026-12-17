@@ -6,6 +6,7 @@ import { byId, calc, FREE_SHIP, lineKey, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import { ProductGrid } from '../components/ProductCard';
 import Steps from '../components/Steps';
+import QtyInput from '../components/QtyInput';
 import { CloseIcon } from '../components/Icons';
 import { clamp, img, priceOf, won } from '../lib/format';
 import { to } from '../lib/routes';
@@ -84,7 +85,7 @@ export default function Cart() {
                     </div>
                     <div className="qty ci__qty">
                       <button type="button" aria-label={`${p.name} 수량 줄이기`} onClick={() => setQty(l.qty - 1)}>−</button>
-                      <input type="number" min={1} max={9} value={l.qty} aria-label={`${p.name} 수량`} onChange={e => setQty(parseInt(e.target.value, 10))} />
+                      <QtyInput value={l.qty} label={`${p.name} 수량`} onChange={setQty} />
                       <button type="button" aria-label={`${p.name} 수량 늘리기`} onClick={() => setQty(l.qty + 1)}>+</button>
                     </div>
                     <div className="ci__price">{p.sale ? <del>{won(p.price * l.qty)}</del> : null}<b>{won(priceOf(p) * l.qty)}</b></div>
