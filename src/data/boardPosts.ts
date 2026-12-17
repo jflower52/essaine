@@ -2,7 +2,6 @@
 import type { Notice, SeedQna, UserPost } from './types';
 import { NOTICES, SEED_QNA } from './board';
 import { SEED_REVIEWS } from './products';
-import type { SeedReview } from './types';
 
 export const BOARD_NAMES = { notice: '공지사항', qna: '상품 Q&A', review: '구매 후기' } as const;
 export type BoardName = keyof typeof BOARD_NAMES;
@@ -23,5 +22,4 @@ export const readablePosts = (userPosts: UserPost[]): ReadablePost[] => [
   ...userPosts.filter(p => p.board === 'review').map(p => ({ kind: 'review' as const, id: p.id, title: p.title, secret: false as const, user: p })),
 ];
 
-export type { SeedReview };
 export { NOTICES, SEED_QNA, SEED_REVIEWS };
