@@ -13,7 +13,7 @@ const useCurrentCate = () => {
   const { pathname, search } = useLocation();
   if (pathname === '/products') return new URLSearchParams(search).get('cate') || '';
   const m = /^\/products\/([^/]+)$/.exec(pathname);
-  return m ? byId(m[1])?.cate || 'outer' : '';
+  return m ? byId(m[1])?.cate || '' : '';
 };
 
 export default function Header() {
