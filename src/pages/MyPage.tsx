@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import type { Order, User } from '../data/types';
-import { byId, useDemo } from '../store/demoStore';
+import { byId, isCouponLive, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import ProductCard from '../components/ProductCard';
 import Field from '../components/Field';
@@ -53,7 +53,7 @@ function Hello({ u }: { u: User }) {
   const reviewable = demo.myOrders().filter(o => o.state === 'done' && !o.reviewed).length;
   const stats: [label: string, href: string, n: string | number, unit: string][] = [
     ['적립금', '#benefit', u.points.toLocaleString('ko-KR'), '원'],
-    ['쿠폰', '#benefit', u.coupons.length, '장'],
+    ['쿠폰', '#benefit', u.coupons.filter(isCouponLive).length, '장'],
     ['관심상품', '#wish', demo.wish().length, '개'],
     ['쓸 수 있는 후기', '#orders', reviewable, '건'],
   ];
@@ -146,9 +146,9 @@ function Benefit({ u }: { u: User }) {
       <div className="benefit">
         <ul className="coupons">
           {u.coupons.length ? u.coupons.map(c => (
-            <li key={c.id} className="coupon">
+            <li key={c.id} className={`coupon${isCouponLive(c) ? '' : ' is-expired'}`}>
               <b>{c.rate ? `${c.rate}%` : <>{c.won!.toLocaleString('ko-KR')}<small>원</small></>}</b>
-              <div><p>{c.name}</p><span>{c.rate ? `최대 ${won(c.max!)} 할인` : `${won(c.min)} 이상 구매 시`} · {dot(c.until)}까지</span></div>
+              <div><p>{c.name}</p><span>{c.rate ? `최대 ${won(c.max!)} 할인` : `${won(c.min)} 이상 구매 시`} · {dot(c.until)}{isCouponLive(c) ? '까지' : ' 기간 만료'}</span></div>
             </li>
           )) : <li className="coupon coupon--none"><div><p>쓸 수 있는 쿠폰이 없습니다.</p></div></li>}
         </ul>

@@ -3,11 +3,11 @@ import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Coupon, PayMethod } from '../data/types';
-import { byId, calc, couponAmt, useDemo } from '../store/demoStore';
+import { byId, calc, couponAmt, isCouponLive, useDemo } from '../store/demoStore';
 import Field from '../components/Field';
 import OrderItems from '../components/OrderItems';
 import Steps from '../components/Steps';
-import { digits, formatPhone, hash, priceOf, RE, won, ymd } from '../lib/format';
+import { digits, formatPhone, hash, priceOf, RE, won } from '../lib/format';
 import { focusFirst, useForm } from '../lib/useForm';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
@@ -48,8 +48,7 @@ function OrderForm({ items }: { items: { id: string; color: string; size: string
 
   // ---- 금액 · 쿠폰 ----
   const base = useMemo(() => calc(items), [items]);
-  const today = ymd(new Date());
-  const coupons: Coupon[] = u ? u.coupons.filter(c => c.until >= today) : []; // 기한(마지막 날 포함)이 지난 쿠폰은 뺌
+  const coupons: Coupon[] = u ? u.coupons.filter(isCouponLive) : [];
   const [couponId, setCouponId] = useState(() => coupons.filter(c => base.pay >= c.min).sort((a, b) => couponAmt(b, base.pay) - couponAmt(a, base.pay))[0]?.id || '');
   const [pointIn, setPointIn] = useState('');
 

@@ -83,6 +83,7 @@
 .coupon div { padding: var(--s-4); display: grid; gap: var(--s-1); }
 .coupon p { margin: 0; font-weight: 500; font-size: var(--fs-sm); }
 .coupon span { font-size: var(--fs-xs); color: var(--c-muted); }
+.coupon.is-expired { opacity: .55; } /* 기간이 지나 쓸 수 없는 쿠폰 */
 .point-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .point-table th { text-align: left; font-weight: 500; font-size: var(--fs-xs); color: var(--c-muted); padding: var(--s-3) var(--s-2); border-bottom: 1px solid var(--c-line); }
 .point-table td { padding: var(--s-3) var(--s-2); border-bottom: 1px solid var(--c-line); }

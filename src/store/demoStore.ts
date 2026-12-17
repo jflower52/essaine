@@ -34,6 +34,9 @@ export const calc = (items: { id: string; qty: number }[], { coupon = 0, point =
   return { list, disc: list - pay, pay, ship, coupon, point, total: goods + ship, earn: Math.floor(goods * 0.01) };
 };
 
+/** 아직 쓸 수 있는 쿠폰인지: 기한 마지막 날까지 포함 (주문서 · 마이페이지 공통) */
+export const isCouponLive = (c: Coupon) => c.until >= ymd(new Date());
+
 /** 쿠폰 할인액: 정률은 10원 단위 내림 후 최대 금액까지, 정액은 그대로 */
 export const couponAmt = (c: Coupon | undefined, pay: number) =>
   !c ? 0 : c.rate ? Math.min(c.max!, Math.floor((pay * c.rate) / 1000) * 10) : c.won!;
