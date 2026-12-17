@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PRODUCTS } from '../data/products';
-import { BOARD_NAMES } from '../data/boardPosts';
+import { BOARD_NAMES, QNA_CATES as QCATES } from '../data/boardPosts';
 import { byId, useDemo } from '../store/demoStore';
 import { StarIcon } from '../components/Icons';
 import { hash } from '../lib/format';
@@ -12,7 +12,6 @@ import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
 
 type WBoard = 'qna' | 'review';
-const QCATES = ['상품', '배송', '교환·반품', '기타'];
 
 /** 저장 공간을 아끼려고 사진은 가로세로 320px 이하 JPEG로 줄여서 보관 */
 const shrink = (file: File) => new Promise<string>(resolve => {

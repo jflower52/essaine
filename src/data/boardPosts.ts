@@ -6,6 +6,8 @@ import type { SeedReview } from './types';
 
 export const BOARD_NAMES = { notice: '공지사항', qna: '상품 Q&A', review: '구매 후기' } as const;
 export type BoardName = keyof typeof BOARD_NAMES;
+/** 상품 Q&A 분류: 글쓰기 선택지와 목록 필터가 같이 씀 */
+export const QNA_CATES = ['상품', '배송', '교환·반품', '기타'];
 export const isBoard = (b: string | null): b is BoardName => !!b && b in BOARD_NAMES;
 
 export type ReadablePost =

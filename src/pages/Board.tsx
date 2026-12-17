@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BOARD_NAMES, isBoard, NOTICES, SEED_QNA, SEED_REVIEWS } from '../data/boardPosts';
+import { BOARD_NAMES, isBoard, NOTICES, QNA_CATES, SEED_QNA, SEED_REVIEWS } from '../data/boardPosts';
 import type { BoardName } from '../data/boardPosts';
 import { byId, useDemo } from '../store/demoStore';
 import { LockIcon, Stars } from '../components/Icons';
@@ -10,7 +10,7 @@ import { dot, img } from '../lib/format';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
 
-const QCATES = ['전체', '상품', '배송', '교환·반품', '기타'];
+const QCATES = ['전체', ...QNA_CATES];
 
 const Pager = () => (
   <nav className="pager" aria-label="페이지">
