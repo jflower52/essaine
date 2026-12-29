@@ -88,7 +88,7 @@ export default function About() {
           <div className="ab-close__img"><img src={img('1681860317538-12f5b396c1bf', 1200, 800)} alt="긴 코트를 입고 건물 앞에 선 모델" width={1200} height={800} loading="lazy" /></div>
           <div className="ab-close__txt">
             <h2 className="t-h2 t-ko-head" id="ab-close-title">2027 Spring 컬렉션</h2>
-            <p>린넨 재킷과 코튼 트렌치코트를 시작으로 첫 아홉 가지를 공개했습니다.</p>
+            <p>린넨 재킷과 코튼 트렌치코트를 시작으로 첫 여덟 가지를 공개했습니다.</p>
             <Link className="btn btn--primary" to={to.list('new')}>신상품 보러 가기</Link>
           </div>
         </div>

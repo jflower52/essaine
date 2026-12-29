@@ -7,6 +7,7 @@ import { to } from '../lib/routes';
 import { BagIcon, CloseIcon, MenuIcon, SearchIcon, UserIcon } from './Icons';
 
 const NAV: [slug: string, label: string][] = [['new', 'NEW'], ...CATS.map(c => [c.slug, c.ko] as [string, string])];
+const PAGES: [path: string, label: string][] = [[to.lookbook, '룩북'], [to.about, '브랜드 소개']];
 
 /** 지금 보는 분류: 목록은 ?cate=, 상세는 상품의 분류 */
 const useCurrentCate = () => {
@@ -67,6 +68,7 @@ export default function Header() {
             {NAV.map(([slug, label]) => (
               <Link key={slug} to={to.list(slug)} className="t-link" aria-current={cur === slug ? 'page' : undefined}>{label}</Link>
             ))}
+            {PAGES.map(([path, label]) => <Link key={path} to={path} className="t-link" aria-current={pathname === path ? 'page' : undefined}>{label}</Link>)}
           </nav>
           <button ref={openBtn} className="icon-btn hd__menu" type="button" aria-label="메뉴 열기" aria-expanded={open} aria-controls="drawer" onClick={() => setOpen(true)}>
             <MenuIcon />
@@ -94,7 +96,7 @@ export default function Header() {
           </div>
           <nav className="drawer__nav" aria-label="모바일 메뉴">
             {NAV.map(([slug, label]) => <Link key={slug} to={to.list(slug)}>{label}<span aria-hidden="true">→</span></Link>)}
-            <Link to={to.about}>브랜드 소개<span aria-hidden="true">→</span></Link>
+            {PAGES.map(([path, label]) => <Link key={path} to={path}>{label}<span aria-hidden="true">→</span></Link>)}
             <Link to={to.board()}>공지·Q&amp;A<span aria-hidden="true">→</span></Link>
           </nav>
           <div className="drawer__util">

@@ -1,4 +1,4 @@
-// 상품 검색 (/search?q=): 이름 · 분류 · 색 · 소재로 찾기, 분류로 좁히기, 정렬
+// 상품 검색 (/search?q=&sort=): 이름 · 분류 · 색 · 소재로 찾기, 분류로 좁히기, 정렬
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -21,7 +21,8 @@ export default function Search() {
   const term = (params.get('q') || '').trim();
   const [input, setInput] = useState(term);
   const [cate, setCate] = useState('all');
-  const [sort, setSort] = useState<'rank' | 'low' | 'high'>('rank');
+  const by = params.get('sort');
+  const sort = by === 'low' || by === 'high' ? by : 'rank';
   const inputRef = useRef<HTMLInputElement>(null);
 
   // 주소가 바뀌면(인기 검색어, 뒤로 가기) 입력칸과 분류를 맞춤
@@ -60,7 +61,7 @@ export default function Search() {
           <div className="srch__head">
             <h2 className="srch__title" id="srch-title" aria-live="polite"><b>‘{term}’</b> 검색 결과 <span>{shown.length}개</span></h2>
             <label className="sr-only" htmlFor="srch-sort">정렬</label>
-            <select className="select srch__sort" id="srch-sort" value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
+            <select className="select srch__sort" id="srch-sort" value={sort} onChange={e => setParams({ q: term, ...(e.target.value !== 'rank' && { sort: e.target.value }) }, { replace: true })}>
               <option value="rank">인기순</option><option value="low">낮은 가격순</option><option value="high">높은 가격순</option>
             </select>
           </div>

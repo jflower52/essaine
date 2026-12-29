@@ -114,7 +114,7 @@
 .wform__actions { display: grid; grid-template-columns: 1fr 2fr; gap: var(--s-3); margin-top: var(--s-3); }
 
 @media (max-width: 767px) {
-  .bd-tabs { width: 100%; gap: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .bd-tabs { width: 100%; gap: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
   .bd-tabs a { justify-content: center; }
   .bd-table thead { display: none; }
   .bd-table, .bd-table tbody { display: block; }
@@ -129,5 +129,6 @@
   .rvb__img { width: 80px; height: 80px; }
   .post-nav a { grid-template-columns: 60px minmax(0, 1fr); }
 }
+.post__cover { width: 100%; max-width: 640px; height: auto; background: var(--c-surface); }
 .post__photo { width: 160px; height: 160px; object-fit: cover; background: var(--c-surface); }
 .post__meta .stars { vertical-align: -2px; }

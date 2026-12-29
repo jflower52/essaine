@@ -21,7 +21,7 @@ export default function Cart() {
   const [msg, setMsg] = useState('');
   const lines = demo.cart();
   const picked = lines.filter(l => l.on);
-  const s = calc(picked);
+  const s = calc(picked, { rate: demo.earnRate() });
   const empty = lines.length === 0;
   const left = FREE_SHIP - s.pay;
 

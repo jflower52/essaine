@@ -67,6 +67,7 @@
 .order__state { font-size: var(--fs-sm); font-weight: 600; text-align: center; }
 .order__state.is-ship, .order__state.is-ready { color: var(--c-accent); }
 .order__state.is-done { color: var(--c-muted); font-weight: 400; }
+.order__state.is-return { color: var(--c-muted); font-weight: 400; }
 .order__state.is-cancel { color: var(--c-muted); font-weight: 400; text-decoration: line-through; }
 .order__act { display: grid; justify-items: end; }
 .orders__empty { margin: 0; padding: var(--s-8) 0; text-align: center; color: var(--c-muted); }

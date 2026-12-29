@@ -1,8 +1,8 @@
-// 게시판 목록: 공지사항 · 상품 Q&A(분류) · 구매 후기(사진만) · 제목 검색
+// 게시판 목록: 공지사항 · 저널 · 상품 Q&A(분류) · 구매 후기(사진만) · 제목 검색
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BOARD_NAMES, isBoard, NOTICES, QNA_CATES, qnaRows, reviewRows, SEED_QNA, SEED_REVIEWS } from '../data/boardPosts';
+import { BOARD_NAMES, isBoard, JOURNAL, NOTICES, QNA_CATES, qnaRows, reviewRows, SEED_QNA, SEED_REVIEWS } from '../data/boardPosts';
 import type { BoardName } from '../data/boardPosts';
 import { byId, useDemo } from '../store/demoStore';
 import { LockIcon, Stars } from '../components/Icons';
@@ -30,7 +30,8 @@ export default function Board() {
   useTitle(BOARD_NAMES[board]);
 
   const hit = (text: string) => !q || text.includes(q);
-  const notices = NOTICES.filter(n => hit(n.t));
+  const articles = board === 'journal' ? JOURNAL : NOTICES;
+  const notices = articles.filter(n => hit(n.t));
   const qnas = qnaRows(demo.posts('qna'), SEED_QNA)
     .filter(x => hit(x.t) && (qcate === '전체' || x.c === qcate));
   const reviews = reviewRows(demo.posts('review'), SEED_REVIEWS)
@@ -51,16 +52,16 @@ export default function Board() {
         </nav>
       </div>
 
-      {board === 'notice' && (
-        <section data-board="notice" aria-label="공지사항 목록">
+      {(board === 'notice' || board === 'journal') && (
+        <section data-board={board} aria-label={`${BOARD_NAMES[board]} 목록`}>
           <div className="bd__bar"><p className="t-sm t-muted">전체 <b>{notices.length}</b>건</p></div>
-          <div className="table-wrap" tabIndex={0} role="region" aria-label="공지사항 표">
+          <div className="table-wrap" tabIndex={0} role="region" aria-label={`${BOARD_NAMES[board]} 표`}>
             <table className="bd-table">
               <thead><tr><th scope="col">번호</th><th scope="col">제목</th><th scope="col">작성자</th><th scope="col">작성일</th><th scope="col">조회</th></tr></thead>
               <tbody>
                 {notices.map(n => (
                   <tr key={n.id} className={n.pin ? 'is-pin' : undefined}>
-                    <td>{n.pin ? <span className="pin">공지</span> : NOTICES.length - NOTICES.indexOf(n)}</td>
+                    <td>{n.pin ? <span className="pin">공지</span> : articles.length - articles.indexOf(n)}</td>
                     <td className="bd-table__t"><Link to={to.post(n.id)}>{n.t}</Link></td>
                     <td>ESSAINE</td><td>{dot(n.d)}</td><td>{n.v.toLocaleString('ko-KR')}</td>
                   </tr>

@@ -1,9 +1,9 @@
-// 마이페이지: 등급 · 주문 내역(기간 · 취소 · 후기 쓰기) · 쿠폰 · 적립금 · 관심상품 · 배송지
+// 마이페이지: 등급 · 주문 내역(기간 · 취소 · 반품 · 후기 쓰기) · 쿠폰 · 적립금 · 관심상품 · 배송지
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import type { Order, User } from '../data/types';
-import { byId, isCouponLive, useDemo } from '../store/demoStore';
+import { byId, canReturn, isCouponLive, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import ProductCard from '../components/ProductCard';
 import Field from '../components/Field';
@@ -94,8 +94,14 @@ function Orders() {
       return <button className="btn btn--line btn--sm" type="button" onClick={() => { if (demo.cancelOrder(o.no)) setMsg('주문을 취소했습니다. 사용한 적립금과 쿠폰은 돌려 드렸고, 데모라 실제 환불은 없습니다.'); }}>주문 취소</button>;
     }
     if (o.state === 'cancel') return <span className="t-sm t-muted">환불 접수</span>;
+    if (o.state === 'return') return <span className="t-sm t-muted">회수 접수</span>;
     if (o.reviewed) return <span className="t-sm t-muted">후기 작성 완료</span>;
-    return <Link className="btn btn--line btn--sm" to={to.write('review', { pid: o.items[0].id, order: o.no })}>후기 쓰기</Link>;
+    return (
+      <>
+        <Link className="btn btn--line btn--sm" to={to.write('review', { pid: o.items[0].id, order: o.no })}>후기 쓰기</Link>
+        {canReturn(o) && <button className="btn btn--text" type="button" onClick={() => { if (demo.cancelOrder(o.no)) setMsg('반품을 신청했습니다. 사용한 적립금과 쿠폰은 돌려 드렸고, 데모라 실제 회수와 환불은 없습니다.'); }}>반품 신청</button>}
+      </>
+    );
   };
 
   return (

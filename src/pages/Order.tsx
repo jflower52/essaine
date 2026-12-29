@@ -82,7 +82,7 @@ function OrderForm({ items }: { items: { id: string; color: string; size: string
   const coupon = couponAmt(coupons.find(c => c.id === couponId), base.pay);
   const maxPoint = u ? Math.max(0, Math.min(u.points, base.pay - coupon)) : 0;
   const point = Math.min(Math.floor((+pointIn || 0) / 100) * 100, Math.floor(maxPoint / 100) * 100);
-  const sum = calc(items, { coupon, point: Math.max(0, point) });
+  const sum = calc(items, { coupon, point: Math.max(0, point), rate: demo.earnRate() });
   const fixPoint = () => { if (pointIn !== '' && +pointIn !== sum.point) setPointIn(String(sum.point)); };
 
   const submit = (e: FormEvent) => {

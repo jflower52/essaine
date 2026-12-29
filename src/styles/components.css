@@ -188,6 +188,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .logo { font-family: var(--f-display); font-weight: 400; font-size: 26px; letter-spacing: 0.32em; line-height: 1; padding-left: 0.32em; /* 자간 보정 */ }
 
 /* ---------- Responsive ---------- */
+@media (max-width: 1320px) { .hd__nav { gap: var(--s-4); } }
 @media (max-width: 1180px) {
   .hd__nav { display: none; }
   .hd__menu { display: grid; }

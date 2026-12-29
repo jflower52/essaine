@@ -19,8 +19,8 @@ const GRADES: [string, number][] = [['WELCOME', 0], ['SILVER', 500000], ['GOLD',
 export const byId = (id: string | null | undefined): Product | undefined => PRODUCTS.find(p => p.id === id);
 export const lineKey = (i: { id: string; color: string; size: string }) => `${i.id}|${i.color}|${i.size}`;
 
-/** 금액 계산 (장바구니 · 주문서 공통) */
-export const calc = (items: { id: string; qty: number }[], { coupon = 0, point = 0 } = {}): Sum => {
+/** 금액 계산 (장바구니 · 주문서 공통). rate는 적립률(%) */
+export const calc = (items: { id: string; qty: number }[], { coupon = 0, point = 0, rate = 1 } = {}): Sum => {
   let list = 0;
   let pay = 0;
   items.forEach(i => {
@@ -31,11 +31,14 @@ export const calc = (items: { id: string; qty: number }[], { coupon = 0, point =
   });
   const ship = pay === 0 || pay >= FREE_SHIP ? 0 : SHIP_FEE;
   const goods = Math.max(0, pay - coupon - point);
-  return { list, disc: list - pay, pay, ship, coupon, point, total: goods + ship, earn: Math.floor(goods * 0.01) };
+  return { list, disc: list - pay, pay, ship, coupon, point, total: goods + ship, earn: Math.floor((goods * rate) / 100) };
 };
 
 /** 아직 쓸 수 있는 쿠폰인지: 기한 마지막 날까지 포함 (주문서 · 마이페이지 공통) */
 export const isCouponLive = (c: Coupon) => c.until >= ymd(new Date());
+
+/** 반품할 수 있는 주문인지: 배송 완료 후 7일 안, 후기를 쓰기 전 */
+export const canReturn = (o: Order) => o.state === 'done' && !o.reviewed && !!o.got && o.got >= daysFrom(-7);
 
 /** 쿠폰 할인액: 정률은 10원 단위 내림 후 최대 금액까지, 정액은 그대로 */
 export const couponAmt = (c: Coupon | undefined, pay: number) =>
@@ -86,6 +89,7 @@ const seed = (): DemoState => ({
   orders: [
     makeOrder(4, 'ship', [{ id: 'jacket', color: '샌드', size: 'M', qty: 1 }]),
     makeOrder(6, 'ready', [{ id: 'poplin', color: '아이보리', size: 'S', qty: 2 }]),
+    makeOrder(6, 'done', [{ id: 'poplin', color: '차콜', size: 'M', qty: 1 }], { got: daysFrom(-3) }),
     makeOrder(23, 'done', [{ id: 'cashknit', color: '아이보리', size: 'M', qty: 1 }]),
     makeOrder(73, 'done', [{ id: 'trouser', color: '아이보리', size: 'M', qty: 1 }]),
     makeOrder(152, 'done', [{ id: 'linendress', color: '오트밀', size: 'S', qty: 1 }], { reviewed: true }),
@@ -220,10 +224,15 @@ export const demo = {
     commit();
   },
   grade(u: User) {
-    const spent = S.orders.filter(o => o.user === u.id && o.state !== 'cancel').reduce((s, o) => s + o.sum.total, 0);
+    const spent = S.orders.filter(o => o.user === u.id && o.state !== 'cancel' && o.state !== 'return').reduce((s, o) => s + o.sum.total, 0);
     let i = GRADES.length - 1;
     while (i > 0 && spent < GRADES[i][1]) i--;
     return { name: GRADES[i][0], spent, next: GRADES[i + 1] || null };
+  },
+  /** 지금 회원의 적립률(%): GOLD는 3, 나머지와 비회원은 1 */
+  earnRate(): number {
+    const u = currentUser();
+    return u && demo.grade(u).name === 'GOLD' ? 3 : 1;
   },
 
   // ---- 주문 ----
@@ -264,13 +273,16 @@ export const demo = {
   },
   order: (no: string | null) => S.orders.find(o => o.no === no) || null,
   myOrders: () => S.orders.filter(o => o.user && o.user === S.me),
+  /** 주문 취소(배송 전)나 반품 신청(배송 완료 후 7일 안): 쓴 적립금과 쿠폰을 돌려줌 */
   cancelOrder(no: string) {
     const o = S.orders.find(x => x.no === no);
-    if (!o || !['pay', 'ready'].includes(o.state)) return false;
-    S.orders = S.orders.map(x => (x.no === no ? { ...x, state: 'cancel' } : x));
+    if (!o) return false;
+    const back = canReturn(o);
+    if (!back && !['pay', 'ready'].includes(o.state)) return false;
+    S.orders = S.orders.map(x => (x.no === no ? { ...x, state: back ? 'return' : 'cancel' } : x));
     if (o.user && o.sum.point) {
       S.users = S.users.map(u => (u.id === o.user
-        ? { ...u, points: u.points + o.sum.point, pointLog: [{ d: ymd(new Date()), t: '주문 취소로 돌려받음', v: o.sum.point }, ...u.pointLog] }
+        ? { ...u, points: u.points + o.sum.point, pointLog: [{ d: ymd(new Date()), t: back ? '반품으로 돌려받음' : '주문 취소로 돌려받음', v: o.sum.point }, ...u.pointLog] }
         : u));
     }
     const c = o.coupon;

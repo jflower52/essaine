@@ -100,3 +100,32 @@ describe('결제 두 번 누름', () => {
     expect(demo.user()!.points).toBe(0);
   });
 });
+
+describe('적립률 · 반품', () => {
+  test('GOLD가 되면 3%, 그 전에는 1%', () => {
+    demo.reset();
+    expect(demo.earnRate()).toBe(1);
+    demo.login('demo', 'demo1234');
+    expect(demo.grade(demo.user()!).name).toBe('SILVER');
+    expect(demo.earnRate()).toBe(1);
+    const items = [{ id: 'trench', color: '베이지', size: 'M', qty: 1 }];
+    const a = { name: '김소연', phone: '010-1234-5678' };
+    demo.setCheckout(items, 'buy');
+    demo.placeOrder({ user: 'demo', items, sum: calc(items), pay: 'card', buyer: { ...a, mail: '' }, ship: { ...a, zip: '', a1: '', a2: '', memo: '' } });
+    expect(demo.earnRate()).toBe(3);
+    expect(calc(items, { rate: 3 }).earn).toBe(9870);
+  });
+
+  test('배송 완료 7일 안의 주문만 반품되고, 구매 금액에서 빠짐', () => {
+    demo.reset();
+    demo.login('demo', 'demo1234');
+    const spent = () => demo.grade(demo.user()!).spent;
+    const s0 = spent();
+    const [ok, old] = demo.myOrders().filter(o => o.state === 'done' && !o.reviewed);
+    expect(demo.cancelOrder(old.no)).toBe(false);
+    expect(demo.cancelOrder(ok.no)).toBe(true);
+    expect(demo.order(ok.no)!.state).toBe('return');
+    expect(spent()).toBe(s0 - ok.sum.total);
+    expect(demo.cancelOrder(ok.no)).toBe(false);
+  });
+});

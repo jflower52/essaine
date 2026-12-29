@@ -44,8 +44,8 @@ export default function Lookbook() {
       </ol>
       <section className="sec lb__end" aria-labelledby="lb-end-title">
         <div className="container lb__end-in">
-          <h2 className="t-h2 t-ko-head" id="lb-end-title">룩북의 옷은 모두 지금 살 수 있습니다</h2>
-          <Link className="btn btn--primary" to={to.list('new')}>신상품 전체 보기</Link>
+          <h2 className="t-h2 t-ko-head" id="lb-end-title">룩북의 옷을 지금 만나 보세요</h2>
+          <Link className="btn btn--primary" to={to.list()}>전체 상품 보기</Link>
         </div>
       </section>
     </main>

@@ -1,4 +1,4 @@
-// 글 보기 (/board/:id): 공지 · 상품 문의(비밀글 잠금) · 이 브라우저에서 쓴 후기
+// 글 보기 (/board/:id): 공지 · 저널 · 상품 문의(비밀글 잠금) · 이 브라우저에서 쓴 후기
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -56,7 +56,7 @@ function Post({ p }: { p: ReadablePost }) {
     setTimeout(() => document.getElementById(`body-${p.id}`)?.focus(), 0);
   };
 
-  const meta = p.kind === 'notice'
+  const meta = 'n' in p
     ? [<span key="w">ESSAINE</span>, <span key="d">{dot(p.n.d)}</span>, <span key="v">조회 {p.n.v.toLocaleString('ko-KR')}</span>]
     : p.kind === 'qna' && p.seed
       ? [<span key="c">{p.seed.c}</span>, <span key="w">{p.seed.w}</span>, <span key="d">{dot(p.seed.d)}</span>]
@@ -88,8 +88,9 @@ function Post({ p }: { p: ReadablePost }) {
       )}
       {open && (
         <div className="post__body" id={`body-${p.id}`} tabIndex={secret ? -1 : undefined}>
-          {p.kind === 'notice' && p.n.body.map((t, i) => <p key={i}>{t}</p>)}
-          {p.kind !== 'notice' && (
+          {'n' in p && p.n.img && <img className="post__cover" src={img(p.n.img, 1000, 750)} alt="" width={1000} height={750} />}
+          {'n' in p && p.n.body.map((t, i) => <p key={i}>{t}</p>)}
+          {!('n' in p) && (
             <>
               {prd && <Link className="post__prd" to={to.product(prd.id)}><img src={img(prd.img, 120, 160)} alt="" width={48} height={64} /><span>{prd.name}</span></Link>}
               {p.user?.opt && <p className="t-sm t-muted">{p.user.opt}</p>}

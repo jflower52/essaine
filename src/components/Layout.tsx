@@ -4,27 +4,37 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Header from './Header';
 import Footer from './Footer';
 import Toast from './Toast';
+import ErrorBoundary from './ErrorBoundary';
 
 /** 페이지를 옮기면 맨 위로, #주소가 있으면 그 구역으로 */
 function ScrollManager() {
   const { pathname, search, hash } = useLocation();
   useEffect(() => {
     if (!hash) { window.scrollTo({ top: 0 }); return; }
-    const t = setTimeout(() => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView(), 60);
-    return () => clearTimeout(t);
+    // 화면 파일을 아직 받는 중일 수 있어 구역이 나타날 때까지 기다림 (최대 6초)
+    let left = 100;
+    const t = setInterval(() => {
+      const el = document.getElementById(decodeURIComponent(hash.slice(1)));
+      el?.scrollIntoView();
+      if (el || --left === 0) clearInterval(t);
+    }, 60);
+    return () => clearInterval(t);
   }, [pathname, search, hash]);
   return null;
 }
 
 export default function Layout() {
+  const { pathname } = useLocation();
   return (
     <>
       <a className="skip" href="#main">본문 바로가기</a>
       <ScrollManager />
       <Header />
-      <Suspense fallback={<main id="main" className="container page-loading" />}>
-        <Outlet />
-      </Suspense>
+      <ErrorBoundary path={pathname}>
+        <Suspense fallback={<main id="main" className="container page-loading" />}>
+          <Outlet />
+        </Suspense>
+      </ErrorBoundary>
       <Footer />
       <Toast />
     </>

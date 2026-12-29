@@ -36,7 +36,8 @@ export interface SeedReview { p: string; st: number; w: string; d: string; o: st
 /** 예시 상품 문의 */
 export interface SeedQna { id: string; c: string; p: string; t: string; w: string; d: string; s: boolean; done: boolean; q: string; a: string }
 
-export interface Notice { id: string; pin?: boolean; t: string; d: string; v: number; body: string[] }
+/** 공지 · 저널 글 (저널은 img · tag도 있음) */
+export interface Notice { id: string; pin?: boolean; t: string; d: string; v: number; body: string[]; img?: string; tag?: string }
 
 // ---------- 저장소(localStorage)에 들어가는 데이터 ----------
 export interface CartLine { id: string; color: string; size: string; qty: number; on: boolean }
@@ -63,7 +64,7 @@ export interface User {
 
 export interface Sum { list: number; disc: number; pay: number; ship: number; coupon: number; point: number; total: number; earn: number }
 
-export type OrderState = 'pay' | 'ready' | 'ship' | 'done' | 'cancel';
+export type OrderState = 'pay' | 'ready' | 'ship' | 'done' | 'cancel' | 'return';
 export type PayMethod = 'card' | 'bank' | 'phone';
 
 export interface Order {
@@ -82,9 +83,9 @@ export interface Order {
   buyer: { name: string; phone: string; mail: string };
   ship: Address & { memo: string };
   reviewed: boolean;
+  /** 배송 완료일: 이날부터 7일 안에 반품 신청 */
+  got?: string;
 }
-
-export type BoardKind = 'notice' | 'qna' | 'review';
 
 /** 이 브라우저에서 쓴 글 */
 export interface UserPost {

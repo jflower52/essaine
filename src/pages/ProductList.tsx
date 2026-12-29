@@ -1,5 +1,5 @@
-// 상품 목록: 분류(?cate=) · 정렬
-import { useMemo, useState } from 'react';
+// 상품 목록: 분류(?cate=) · 정렬(?sort=, 상품을 보고 돌아와도 유지)
+import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CATS, PRODUCTS } from '../data/products';
 import type { Product } from '../data/types';
@@ -26,7 +26,8 @@ export default function ProductList() {
   const [params, setParams] = useSearchParams();
   const cate = params.get('cate');
   const filter: Filter = CHIPS.some(([k]) => k === cate) ? (cate as Filter) : 'all';
-  const [sort, setSort] = useState<Sort>('order');
+  const s = params.get('sort') || '';
+  const sort: Sort = Object.hasOwn(SORT_KEY, s) ? (s as Sort) : 'order';
   useTitle(TITLES[filter]);
 
   const shown = useMemo(() => {
@@ -34,7 +35,7 @@ export default function ProductList() {
     return PRODUCTS.filter(p => match(p, filter)).sort((a, b) => SORT_KEY[s](a) - SORT_KEY[s](b));
   }, [filter, sort]);
 
-  const pick = (f: Filter) => setParams(f === 'all' ? {} : { cate: f }, { replace: true });
+  const go = (f: Filter, by: Sort) => setParams({ ...(f !== 'all' && { cate: f }), ...(by !== 'order' && { sort: by }) }, { replace: true });
 
   return (
     <main id="main" className="container plp">
@@ -49,7 +50,7 @@ export default function ProductList() {
 
       <div className="plp__cates" role="group" aria-label="분류">
         {CHIPS.map(([k, t]) => (
-          <button key={k} className="chip" type="button" aria-pressed={filter === k} onClick={() => pick(k)}>
+          <button key={k} className="chip" type="button" aria-pressed={filter === k} onClick={() => go(k, sort)}>
             {t}<span>{PRODUCTS.filter(p => match(p, k)).length}</span>
           </button>
         ))}
@@ -58,7 +59,7 @@ export default function ProductList() {
       <div className="plp__bar">
         <p className="t-sm t-muted">천연 소재 80% 이상 · 5만원 이상 무료배송</p>
         <label className="plp__sort"><span className="sr-only">정렬</span>
-          <select className="select" value={sort} onChange={e => setSort(e.target.value as Sort)}>
+          <select className="select" value={sort} onChange={e => go(filter, e.target.value as Sort)}>
             <option value="order">신상품순</option>
             <option value="rank">인기순</option>
             <option value="low">낮은 가격순</option>

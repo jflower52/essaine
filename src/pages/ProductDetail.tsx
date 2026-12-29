@@ -166,6 +166,7 @@ function ProductDetail({ p }: { p: Product }) {
   useTitle(p.name);
   const isJ = p.id === 'jacket';
   const unit = priceOf(p);
+  const rate = demo.earnRate();
   const badge = badgeOf(p);
   const actionsRef = useRef<HTMLDivElement>(null);
   const [barOn, setBarOn] = useState(false);
@@ -235,7 +236,7 @@ function ProductDetail({ p }: { p: Product }) {
               </a>
 
               <dl className="buy__info">
-                <dt>적립금</dt><dd>{won(Math.floor(unit * 0.01))} (1%)</dd>
+                <dt>적립금</dt><dd>{won(Math.floor((unit * rate) / 100))} ({rate}%)</dd>
                 <dt>배송</dt><dd>무료배송 · 평일 오후 2시 전 결제 시 당일 출고</dd>
               </dl>
 
@@ -253,7 +254,7 @@ function ProductDetail({ p }: { p: Product }) {
                 </details>
                 <details>
                   <summary>배송·교환·반품 <ChevIcon /></summary>
-                  <p>5만원 이상 무료배송, 평일 오후 2시 전 결제 시 당일 출고합니다. 받은 날부터 7일 안에 마이페이지에서 무료 반품을 신청할 수 있습니다. 착용 흔적이 있거나 택을 뗀 상품은 교환·반품이 어렵습니다.</p>
+                  <p>5만원 이상 무료배송, 평일 오후 2시 전 결제 시 당일 출고합니다. 받은 날부터 7일 안에 마이페이지에서 무료 반품을 신청할 수 있습니다. 착용 흔적이 있거나 택을 뗀 상품, 후기를 쓴 주문은 교환·반품이 어렵습니다.</p>
                 </details>
               </div>
             </div>
