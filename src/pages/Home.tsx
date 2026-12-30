@@ -117,7 +117,7 @@ export default function Home() {
             <h2 className="t-h2 t-ko-head" id="story-title">한 벌을 오래 입도록</h2>
             <p>유행보다 원단과 바느질에 먼저 돈을 씁니다. 그래서 에세인은 한 시즌에 32가지만 만듭니다.</p>
             <ul className="facts">
-              <li><b>80%</b><span>울·린넨·코튼 같은 천연 소재 비율</span></li>
+              <li><b>77%</b><span>울·린넨·코튼 같은 천연 소재 비율</span></li>
               <li><b>32</b><span>한 시즌에 내놓는 디자인 수</span></li>
               <li><b>1년</b><span>구매 후 단추·밑단 무료 수선</span></li>
             </ul>

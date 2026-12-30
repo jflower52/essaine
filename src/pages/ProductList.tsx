@@ -57,7 +57,7 @@ export default function ProductList() {
       </div>
 
       <div className="plp__bar">
-        <p className="t-sm t-muted">천연 소재 80% 이상 · 5만원 이상 무료배송</p>
+        <p className="t-sm t-muted">울 · 린넨 · 코튼 중심의 소재 · 5만원 이상 무료배송</p>
         <label className="plp__sort"><span className="sr-only">정렬</span>
           <select className="select" value={sort} onChange={e => go(filter, e.target.value as Sort)}>
             <option value="order">신상품순</option>

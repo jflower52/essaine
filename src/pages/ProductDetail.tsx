@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { JACKET, PRODUCTS, SEED_REVIEWS } from '../data/products';
 import { SEED_QNA } from '../data/board';
 import { qnaRows, reviewRows } from '../data/boardPosts';
-import type { Product } from '../data/types';
+import type { CateSlug, Product } from '../data/types';
 import { byId, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import ProductCard, { badgeClass, badgeOf } from '../components/ProductCard';
@@ -23,6 +23,13 @@ const TABLES: Record<string, SizeTable> = {
   default: [['어깨', '가슴', '소매', '총장'], [['S', 48, 58, 55, 72], ['M', 50, 60.5, 56, 74], ['L', 52, 63, 57, 76], ['XL', 54, 65.5, 58, 78]]],
   bottom: [['허리', '엉덩이', '허벅지', '밑단', '총장'], [['S', 33, 47, 30, 23, 100], ['M', 35, 49, 31, 24, 101], ['L', 37, 51, 32, 25, 102], ['XL', 39, 53, 33, 26, 103]]],
   dress: [['어깨', '가슴', '허리', '총장'], [['S', 37, 46, 40, 118], ['M', 38.5, 48.5, 42.5, 119], ['L', 40, 51, 45, 120], ['XL', 41.5, 53.5, 47.5, 121]]],
+};
+
+const HAND_WASH = '30도 이하 물에 단독 손세탁 · 다림질은 천을 대고 중간 온도로';
+const DRY_CLEAN = '드라이클리닝 권장 · 다림질은 천을 대고 중간 온도로';
+const CARE: Record<CateSlug, string> = {
+  outer: DRY_CLEAN, bottom: DRY_CLEAN, top: HAND_WASH, dress: HAND_WASH,
+  knit: '30도 이하 물에 울 전용 세제로 손세탁 · 비틀어 짜지 말고 접어서 보관',
 };
 
 export default function ProductDetailPage() {
@@ -247,14 +254,14 @@ function ProductDetail({ p }: { p: Product }) {
                   <summary>소재와 관리 <ChevIcon /></summary>
                   <dl className="spec">
                     <dt>소재</dt><dd>{p.mat}</dd>
-                    <dt>두께·비침</dt><dd>보통 · 비침 없음 · 신축성 없음</dd>
-                    <dt>관리</dt><dd>드라이클리닝 권장 · 다림질은 천을 대고 중간 온도로</dd>
-                    <dt>제조</dt><dd>대한민국 · 2026년 12월</dd>
+                    <dt>두께·비침</dt><dd>보통 · 비침 없음 · 신축성 {p.cate === 'knit' ? '있음' : '없음'}</dd>
+                    <dt>관리</dt><dd>{CARE[p.cate]}</dd>
+                    <dt>제조</dt><dd>대한민국 · 2026년 {p.newIn ? 11 : 6}월</dd>
                   </dl>
                 </details>
                 <details>
                   <summary>배송·교환·반품 <ChevIcon /></summary>
-                  <p>5만원 이상 무료배송, 평일 오후 2시 전 결제 시 당일 출고합니다. 받은 날부터 7일 안에 마이페이지에서 무료 반품을 신청할 수 있습니다. 착용 흔적이 있거나 택을 뗀 상품, 후기를 쓴 주문은 교환·반품이 어렵습니다.</p>
+                  <p>5만원 이상 무료배송, 평일 오후 2시 전 결제 시 당일 출고합니다. 받은 날부터 7일 안에 마이페이지에서 무료 반품을 신청할 수 있습니다. 착용 흔적이 있거나 택을 뗀 상품, 구매를 확정하거나 후기를 쓴 주문은 교환·반품이 어렵습니다.</p>
                 </details>
               </div>
             </div>

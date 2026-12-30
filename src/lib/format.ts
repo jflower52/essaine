@@ -46,6 +46,12 @@ export const formatPhone = (v: string) => {
   if (d.length < 11) return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
   return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
 };
+/** 오늘 기준 만 14세 이상인지 (birth: 'YYYY-MM-DD') */
+export const isOver14 = (birth: string) => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 14);
+  return birth <= ymd(d);
+};
 export const digits = (v: string, max: number) => v.replace(/\D/g, '').slice(0, max);
 
 export const RE = {

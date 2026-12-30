@@ -37,8 +37,11 @@ export const calc = (items: { id: string; qty: number }[], { coupon = 0, point =
 /** 아직 쓸 수 있는 쿠폰인지: 기한 마지막 날까지 포함 (주문서 · 마이페이지 공통) */
 export const isCouponLive = (c: Coupon) => c.until >= ymd(new Date());
 
-/** 반품할 수 있는 주문인지: 배송 완료 후 7일 안, 후기를 쓰기 전 */
-export const canReturn = (o: Order) => o.state === 'done' && !o.reviewed && !!o.got && o.got >= daysFrom(-7);
+/** 반품할 수 있는 주문인지: 배송 완료 후 7일 안, 구매 확정이나 후기 전 */
+export const canReturn = (o: Order) => o.state === 'done' && !o.reviewed && !o.confirmed && !!o.got && o.got >= daysFrom(-7);
+
+/** 구매 확정할 수 있는 주문인지: 배송 완료일이 있는 주문만(없는 옛 예시 주문은 이미 적립됨) */
+export const canConfirm = (o: Order) => o.state === 'done' && !!o.got && !o.confirmed;
 
 /** 쿠폰 할인액: 정률은 10원 단위 내림 후 최대 금액까지, 정액은 그대로 */
 export const couponAmt = (c: Coupon | undefined, pay: number) =>
@@ -92,7 +95,7 @@ const seed = (): DemoState => ({
     makeOrder(6, 'done', [{ id: 'poplin', color: '차콜', size: 'M', qty: 1 }], { got: daysFrom(-3) }),
     makeOrder(23, 'done', [{ id: 'cashknit', color: '아이보리', size: 'M', qty: 1 }]),
     makeOrder(73, 'done', [{ id: 'trouser', color: '아이보리', size: 'M', qty: 1 }]),
-    makeOrder(152, 'done', [{ id: 'linendress', color: '오트밀', size: 'S', qty: 1 }], { reviewed: true }),
+    makeOrder(152, 'done', [{ id: 'shirtdress', color: '오트밀', size: 'S', qty: 1 }], { reviewed: true }),
   ],
   posts: [],
   checkout: null,
@@ -224,7 +227,8 @@ export const demo = {
     commit();
   },
   grade(u: User) {
-    const spent = S.orders.filter(o => o.user === u.id && o.state !== 'cancel' && o.state !== 'return').reduce((s, o) => s + o.sum.total, 0);
+    // 입금 전(pay) · 취소 · 반품은 구매 금액에서 뺌
+    const spent = S.orders.filter(o => o.user === u.id && !['pay', 'cancel', 'return'].includes(o.state)).reduce((s, o) => s + o.sum.total, 0);
     let i = GRADES.length - 1;
     while (i > 0 && spent < GRADES[i][1]) i--;
     return { name: GRADES[i][0], spent, next: GRADES[i + 1] || null };
@@ -275,9 +279,21 @@ export const demo = {
   myOrders: () => S.orders.filter(o => o.user && o.user === S.me),
   /** 로그인한 회원 본인의 주문만: 주소로 받은 주문번호는 order()가 아니라 이걸로 찾음 */
   myOrder: (no: string | null) => demo.myOrders().find(o => o.no === no) || null,
-  /** 주문 취소(배송 전)나 반품 신청(배송 완료 후 7일 안): 쓴 적립금과 쿠폰을 돌려줌 */
-  cancelOrder(no: string) {
+  /** 구매 확정: 배송 완료된 내 주문에 적립금을 한 번 줌 */
+  confirmOrder(no: string) {
     const o = demo.myOrder(no);
+    if (!o || !canConfirm(o)) return false;
+    const t = `구매 확정 · ${byId(o.items[0].id)?.name ?? '상품'}${o.items.length > 1 ? ` 외 ${o.items.length - 1}건` : ''}`;
+    S.orders = S.orders.map(x => (x.no === no ? { ...x, confirmed: true } : x));
+    S.users = S.users.map(u => (u.id === o.user
+      ? { ...u, points: u.points + o.sum.earn, pointLog: [{ d: ymd(new Date()), t, v: o.sum.earn }, ...u.pointLog] }
+      : u));
+    commit();
+    return true;
+  },
+  /** 주문 취소(배송 전)나 반품 신청(배송 완료 후 7일 안): 쓴 적립금과 쿠폰을 돌려줌. 비회원 주문은 주문 비밀번호(해시)가 맞아야 함 */
+  cancelOrder(no: string, guestPw?: string | null) {
+    const o = demo.myOrder(no) || S.orders.find(x => x.no === no && !x.user && !!x.guestPw && x.guestPw === guestPw);
     if (!o) return false;
     const back = canReturn(o);
     if (!back && !['pay', 'ready'].includes(o.state)) return false;

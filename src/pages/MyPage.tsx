@@ -1,9 +1,9 @@
-// 마이페이지: 등급 · 주문 내역(기간 · 취소 · 반품 · 후기 쓰기) · 쿠폰 · 적립금 · 관심상품 · 배송지
+// 마이페이지: 등급 · 주문 내역(기간 · 취소 · 반품 · 구매 확정 · 후기 쓰기) · 쿠폰 · 적립금 · 관심상품 · 배송지
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import type { Order, User } from '../data/types';
-import { byId, canReturn, isCouponLive, useDemo } from '../store/demoStore';
+import { byId, canConfirm, canReturn, isCouponLive, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import ProductCard from '../components/ProductCard';
 import Field from '../components/Field';
@@ -30,7 +30,7 @@ export default function MyPage() {
           {NAV.map(([h, t], i) => <li key={h}><a href={h} aria-current={i === 0 ? 'true' : undefined}>{t}</a></li>)}
           <li><Link to={to.board('qna')}>1:1 문의</Link></li>
         </ul>
-        <button className="my__logout" type="button" onClick={() => { demo.logout(); navigate(to.home); }}>로그아웃</button>
+        <button className="btn btn--line btn--sm my__logout" type="button" onClick={() => { demo.logout(); navigate(to.home); }}>로그아웃</button>
       </aside>
 
       <div className="my__body">
@@ -88,6 +88,10 @@ function Orders() {
   const counts = { pay: 0, ready: 0, ship: 0, done: 0 };
   shown.forEach(o => { if (o.state in counts) counts[o.state as keyof typeof counts]++; });
 
+  const confirm = (o: Order) => {
+    if (canReturn(o) && !window.confirm('구매를 확정하면 반품할 수 없습니다. 확정할까요?')) return;
+    if (demo.confirmOrder(o.no)) setMsg(`구매를 확정했습니다. 적립금 ${won(o.sum.earn)}을 드렸습니다.`);
+  };
   const action = (o: Order) => {
     if (o.state === 'ship') return <span className="t-sm t-muted">택배사 전달 완료</span>;
     if (o.state === 'pay' || o.state === 'ready') {
@@ -95,10 +99,12 @@ function Orders() {
     }
     if (o.state === 'cancel') return <span className="t-sm t-muted">환불 접수</span>;
     if (o.state === 'return') return <span className="t-sm t-muted">회수 접수</span>;
-    if (o.reviewed) return <span className="t-sm t-muted">후기 작성 완료</span>;
     return (
       <>
-        <Link className="btn btn--line btn--sm" to={to.write('review', { pid: o.items[0].id, order: o.no })}>후기 쓰기</Link>
+        {o.reviewed
+          ? <span className="t-sm t-muted">후기 작성 완료</span>
+          : <Link className="btn btn--line btn--sm" to={to.write('review', { pid: o.items[0].id, order: o.no })}>후기 쓰기</Link>}
+        {canConfirm(o) && <button className="btn btn--text" type="button" onClick={() => confirm(o)}>구매 확정</button>}
         {canReturn(o) && <button className="btn btn--text" type="button" onClick={() => { if (demo.cancelOrder(o.no)) setMsg('반품을 신청했습니다. 사용한 적립금과 쿠폰은 돌려 드렸고, 데모라 실제 회수와 환불은 없습니다.'); }}>반품 신청</button>}
       </>
     );
@@ -165,7 +171,7 @@ function Benefit({ u }: { u: User }) {
             <tbody>
               {u.pointLog.length ? u.pointLog.map((l, i) => (
                 <tr key={i}><td>{dot(l.d)}</td><td>{l.t}</td><td className={l.v > 0 ? 'is-plus' : 'is-minus'}>{l.v > 0 ? '+' : '−'}{won(Math.abs(l.v))}</td></tr>
-              )) : <tr><td colSpan={3}>아직 적립금 내역이 없습니다. 배송 완료된 주문에 후기를 쓰면 500원, 사진 후기는 2,000원을 드립니다.</td></tr>}
+              )) : <tr><td colSpan={3}>아직 적립금 내역이 없습니다. 배송 완료된 주문을 구매 확정하면 구매 금액의 1%(GOLD는 3%), 후기를 쓰면 500원, 사진 후기는 2,000원을 드립니다.</td></tr>}
             </tbody>
           </table>
         </div>

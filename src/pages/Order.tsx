@@ -26,7 +26,8 @@ export default function Order() {
         <h1 className="t-h2 t-ko-head">주문서 작성</h1>
         <Steps cur={1} />
       </div>
-      {items.length ? <OrderForm items={items} /> : (
+      {/* key: 로그인 · 로그아웃하면 앞사람의 이름 · 주소가 남지 않게 새로 그림 */}
+      {items.length ? <OrderForm key={demo.state.me} items={items} /> : (
         <div className="cart__empty ord__empty">
           <p>주문할 상품이 없습니다. 장바구니에서 상품을 골라 주세요.</p>
           <Link className="btn btn--primary" to={to.cart}>장바구니로 가기</Link>

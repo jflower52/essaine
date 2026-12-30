@@ -107,7 +107,7 @@ export default function BoardWrite() {
           <div className="field__row">
             <select className="select" id="w-prd" value={v['w-prd']} aria-describedby="w-prd-msg" aria-invalid={!!f.error('w-prd')} onChange={e => { f.set('w-prd', e.target.value); f.touch('w-prd'); }}>
               <option value="">상품을 고르지 않음</option>
-              {PRODUCTS.filter(p => !p.soldout).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              {PRODUCTS.map(p => <option key={p.id} value={p.id}>{p.name}{p.soldout ? ' (품절)' : ''}</option>)}
             </select>
           </div>
           <p className="field__msg" id="w-prd-msg">{f.error('w-prd')}</p>

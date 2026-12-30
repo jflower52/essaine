@@ -29,7 +29,7 @@ export default function Board() {
   const [photoOnly, setPhotoOnly] = useState(false);
   useTitle(BOARD_NAMES[board]);
 
-  const hit = (text: string) => !q || text.includes(q);
+  const hit = (text: string) => text.toLowerCase().includes(q.toLowerCase());
   const articles = board === 'journal' ? JOURNAL : NOTICES;
   const notices = articles.filter(n => hit(n.t));
   const qnas = qnaRows(demo.posts('qna'), SEED_QNA)

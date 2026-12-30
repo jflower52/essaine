@@ -83,6 +83,8 @@ export interface Order {
   buyer: { name: string; phone: string; mail: string };
   ship: Address & { memo: string };
   reviewed: boolean;
+  /** 구매 확정: 적립금을 받았고 반품할 수 없음 */
+  confirmed?: boolean;
   /** 배송 완료일: 이날부터 7일 안에 반품 신청 */
   got?: string;
 }

@@ -2,6 +2,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { calc, couponAmt, demo } from './demoStore';
 import { safeNext } from '../lib/routes';
+import { hash, isOver14 } from '../lib/format';
 
 describe('calc', () => {
   test('할인가 상품: 정가·할인·적립금(1%)', () => {
@@ -131,7 +132,52 @@ describe('적립률 · 반품', () => {
   });
 });
 
+describe('구매 확정 · 입금 대기', () => {
+  test('배송 완료된 내 주문만 한 번 확정되고, 확정하면 반품할 수 없음', () => {
+    demo.reset();
+    demo.login('demo', 'demo1234');
+    const [done, old] = demo.myOrders().filter(o => o.state === 'done');
+    const ship = demo.myOrders().find(o => o.state === 'ship')!;
+    const p0 = demo.user()!.points;
+    expect(demo.confirmOrder(ship.no)).toBe(false);
+    expect(demo.confirmOrder(old.no)).toBe(false);
+    expect(demo.confirmOrder(done.no)).toBe(true);
+    expect(demo.confirmOrder(done.no)).toBe(false);
+    expect(demo.user()!.points).toBe(p0 + done.sum.earn);
+    expect(demo.cancelOrder(done.no)).toBe(false);
+  });
+
+  test('입금 전 주문은 등급에 넣지 않음', () => {
+    demo.reset();
+    demo.login('demo', 'demo1234');
+    const items = [{ id: 'trench', color: '베이지', size: 'M', qty: 2 }];
+    const a = { name: '김소연', phone: '010-1234-5678' };
+    demo.setCheckout(items, 'buy');
+    demo.placeOrder({ user: 'demo', items, sum: calc(items), pay: 'bank', buyer: { ...a, mail: '' }, ship: { ...a, zip: '', a1: '', a2: '', memo: '' } });
+    expect(demo.grade(demo.user()!).name).toBe('SILVER');
+  });
+});
+
+test('만 14세 이상: 14번째 생일부터', () => {
+  const y = new Date().getFullYear() - 14;
+  const md = new Date().toLocaleDateString('sv-SE').slice(4);
+  expect(isOver14(y + md)).toBe(true);
+  expect(isOver14(`${y + 1}${md}`)).toBe(false);
+});
+
 describe('접근 권한', () => {
+  test('비회원 주문은 주문 비밀번호가 맞아야 취소됨', () => {
+    demo.reset();
+    const items = [{ id: 'poplin', color: '차콜', size: 'M', qty: 1 }];
+    const a = { name: '비회원', phone: '010-0000-0000' };
+    demo.setCheckout(items, 'buy');
+    const o = demo.placeOrder({ user: null, guestPw: hash('1234'), items, sum: calc(items), pay: 'card', buyer: { ...a, mail: '' }, ship: { ...a, zip: '', a1: '', a2: '', memo: '' } })!;
+    expect(demo.cancelOrder(o.no)).toBe(false);
+    expect(demo.cancelOrder(o.no, hash('9999'))).toBe(false);
+    expect(demo.cancelOrder(o.no, hash('1234'))).toBe(true);
+    expect(demo.order(o.no)!.state).toBe('cancel');
+  });
+
   test('남의 주문번호로는 조회 · 취소할 수 없음', () => {
     demo.reset();
     demo.login('demo', 'demo1234');
