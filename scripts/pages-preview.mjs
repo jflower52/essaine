@@ -1,5 +1,6 @@
-// GitHub Pages처럼 dist를 /essaine/ 아래에 띄워 보기: 없는 주소는 404.html(SPA 대체 페이지)을 404 상태로 돌려줌
+// GitHub Pages처럼 dist를 /essaine/ 아래에 띄워 보기: /cart는 cart.html을, 없는 주소는 404.html(SPA 대체 페이지)을 404 상태로 돌려줌
 import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +15,7 @@ createServer(async (req, res) => {
   if (!path.startsWith(base)) { res.writeHead(302, { Location: base }); return res.end(); }
   let file = normalize(join(root, path.slice(base.length)));
   if (!file.startsWith(normalize(root))) { res.writeHead(403); return res.end(); }
+  if (existsSync(file + '.html')) file += '.html';
   try {
     if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
     res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream' });
