@@ -1,7 +1,7 @@
 // 마이페이지: 등급 · 주문 내역(기간 · 취소 · 반품 · 구매 확정 · 후기 쓰기) · 쿠폰 · 적립금 · 관심상품 · 배송지
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import type { Order, User } from '../data/types';
 import { byId, canConfirm, canReturn, isCouponLive, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
@@ -20,8 +20,11 @@ export default function MyPage() {
   useTitle('마이페이지');
   const demo = useDemo();
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const u = demo.user();
-  if (!u) return <Navigate to={to.login({ next: to.mypage() })} replace />;
+  const [wasIn] = useState(!!u);
+  // 보던 중에 로그아웃했으면 메인으로, 로그인 없이 들어왔으면 로그인하고 돌아오게
+  if (!u) return <Navigate to={wasIn ? to.home : to.login({ next: to.mypage(hash) })} replace />;
   return (
     <main id="main" className="container my">
       <aside className="my__side" aria-label="마이페이지 메뉴">

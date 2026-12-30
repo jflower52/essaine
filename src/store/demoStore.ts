@@ -72,7 +72,7 @@ const seed = (): DemoState => ({
     { id: 'jacket', color: '샌드', size: 'M', qty: 1, on: true },
     { id: 'shirtdress', color: '아이보리', size: 'S', qty: 1, on: true },
   ],
-  wish: ['trench', 'cardigan', 'turtle', 'blouse'],
+  wish: [],
   users: [{
     id: 'demo', pw: hash('demo1234'), name: '김소연', phone: '010-1234-5678', mail: 'demo@essaine.example', joined: daysFrom(-400),
     points: 12400,
@@ -87,6 +87,7 @@ const seed = (): DemoState => ({
       { id: 'bday', name: '생일 쿠폰', won: 5000, min: 70000, until: daysFrom(107) },
     ],
     addr: { name: '김소연', phone: '010-1234-5678', zip: '04700', a1: '서울 성동구 왕십리로', a2: '' },
+    wish: ['trench', 'cardigan', 'turtle', 'blouse'],
   }],
   me: null,
   orders: [
@@ -145,6 +146,14 @@ const subscribe = (l: () => void) => {
 };
 
 const currentUser = (): User | null => S.users.find(u => u.id === S.me) || null;
+const wishIds = () => currentUser()?.wish ?? S.wish;
+/** 로그인 처리: 로그인 전에 담은 관심상품을 회원 것에 합침 */
+const enter = (id: string) => {
+  S.users = S.users.map(u => (u.id === id ? { ...u, wish: [...new Set([...S.wish, ...(u.wish ?? [])])] } : u));
+  S.wish = [];
+  S.me = id;
+  commit();
+};
 
 // ---------- 외부에서 쓰는 API ----------
 export const demo = {
@@ -179,11 +188,14 @@ export const demo = {
   },
 
   // ---- 관심상품 ----
-  isWish: (id: string) => S.wish.includes(id),
-  wish: () => S.wish.filter(id => byId(id)),
+  isWish: (id: string) => wishIds().includes(id),
+  wish: () => wishIds().filter(id => byId(id)),
   toggleWish(id: string) {
-    const on = !S.wish.includes(id);
-    S.wish = on ? [id, ...S.wish] : S.wish.filter(x => x !== id);
+    const ids = wishIds();
+    const on = !ids.includes(id);
+    const wish = on ? [id, ...ids] : ids.filter(x => x !== id);
+    if (S.me) S.users = S.users.map(u => (u.id === S.me ? { ...u, wish } : u));
+    else S.wish = wish;
     commit();
     return on;
   },
@@ -194,8 +206,7 @@ export const demo = {
   login(id: string, pw: string) {
     const u = S.users.find(x => x.id === id && x.pw === hash(pw));
     if (!u) return null;
-    S.me = u.id;
-    commit();
+    enter(u.id);
     return u;
   },
   logout() {
@@ -214,8 +225,7 @@ export const demo = {
       addr: null,
     };
     S.users = [...S.users, u];
-    S.me = u.id;
-    commit();
+    enter(u.id);
     return u;
   },
   setPassword(id: string, pw: string) {

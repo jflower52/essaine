@@ -108,7 +108,7 @@ export default function Cart() {
               <dt>배송비</dt><dd>{s.ship ? won(s.ship) : s.pay ? '무료' : '0원'}</dd>
             </dl>
             <div className="sum__total"><span>합계</span><b>{won(s.total)}</b></div>
-            <p className="sum__point">구매 시 <b>{won(s.earn)}</b> 적립 · 쿠폰은 주문서에서 적용합니다.</p>
+            <p className="sum__point">{demo.user() ? <>구매 확정 시 <b>{won(s.earn)}</b> 적립 · 쿠폰은 주문서에서 적용합니다.</> : <>회원으로 주문하면 <b>{won(s.earn)}</b> 적립 · 쿠폰도 쓸 수 있습니다.</>}</p>
             <Link className="btn btn--primary btn--block" to={to.order} onClick={goOrder}>선택 상품 주문하기</Link>
             <Link className="btn btn--line btn--block" to={to.list()}>쇼핑 계속하기</Link>
             <p className={`sum__msg${msg ? ' is-err' : ''}`} role="status">{msg}</p>

@@ -31,7 +31,7 @@ export default function Footer() {
               <li><Link to={to.board('notice')}>공지사항</Link></li>
               <li><Link to={to.board('qna')}>상품 Q&amp;A</Link></li>
               <li><Link to={to.board('review')}>구매 후기</Link></li>
-              <li><Link to={to.mypage()}>주문 조회</Link></li>
+              <li><Link to={to.mypage('#orders')}>주문 조회</Link></li>
             </ul>
           </div>
           <div>

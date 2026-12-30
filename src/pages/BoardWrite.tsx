@@ -5,8 +5,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PRODUCTS } from '../data/products';
 import { BOARD_NAMES, QNA_CATES as QCATES } from '../data/boardPosts';
 import { byId, useDemo } from '../store/demoStore';
+import { toast } from '../store/toast';
 import { StarIcon } from '../components/Icons';
-import { hash } from '../lib/format';
+import { hash, won } from '../lib/format';
 import { focusFirst, useForm } from '../lib/useForm';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
@@ -67,6 +68,7 @@ export default function BoardWrite() {
     if (bad.length) { setDone(''); focusFirst(bad); return; }
     const review = board === 'review';
     const isSecret = !review && secret;
+    const before = demo.user()?.points ?? 0;
     try {
       const post = demo.addPost({
         board, pid: v['w-prd'], title: v['w-title'].trim(), body: v['w-body'].trim(),
@@ -76,7 +78,10 @@ export default function BoardWrite() {
         orderNo: orderItem && fromOrder ? fromOrder.no : '',
         photos, secret: isSecret, pw: isSecret ? hash(v['w-pw'].trim()) : '',
       });
-      navigate(review ? `${to.product(post.pid)}#reviews` : to.post(post.id));
+      const got = (demo.user()?.points ?? 0) - before;
+      toast(review ? `후기를 등록했습니다.${got ? ` 적립금 ${won(got)}을 드렸습니다.` : ''}` : '문의를 등록했습니다.');
+      // mine: 방금 쓴 비밀글은 비밀번호를 다시 묻지 않음
+      navigate(review ? `${to.product(post.pid)}#reviews` : to.post(post.id), { state: { mine: true } });
     } catch {
       setDone('저장 공간이 부족합니다. 사진을 줄이거나 빼고 다시 등록해 주세요.');
     }

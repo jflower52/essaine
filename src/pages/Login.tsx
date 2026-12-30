@@ -1,7 +1,7 @@
 // 로그인 · 비회원 주문 조회
 import { useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import Field from '../components/Field';
@@ -15,9 +15,12 @@ const socialDemo = () => toast('데모에서는 간편 로그인을 쓸 수 없�
 
 export default function Login() {
   useTitle('로그인');
+  const demo = useDemo();
   const [params] = useSearchParams();
   const [tab, setTab] = useState<Tab>(params.get('tab') === 'guest' ? 'guest' : 'member');
   const tabs = useRef<Record<Tab, HTMLButtonElement | null>>({ member: null, guest: null });
+  // 이미 로그인했으면 로그인 화면을 건너뜀 (비회원 주문 조회는 회원도 쓸 수 있음)
+  if (demo.user() && tab === 'member') return <Navigate to={safeNext(params.get('next')) || to.mypage()} replace />;
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     const next: Tab = tab === 'member' ? 'guest' : 'member';
@@ -94,7 +97,7 @@ function MemberLogin() {
 
       <div className="join-cta">
         <div><b>아직 회원이 아니신가요?</b><span>가입하면 첫 구매 10% 쿠폰과 1년 무료 수선을 드립니다.</span></div>
-        <Link className="btn btn--line" to={to.join}>회원가입</Link>
+        <Link className="btn btn--line" to={{ pathname: to.join, search: params.get('next') === to.order ? `?next=${to.order}` : '' }}>회원가입</Link>
       </div>
     </>
   );

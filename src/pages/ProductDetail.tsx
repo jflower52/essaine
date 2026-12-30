@@ -243,7 +243,7 @@ function ProductDetail({ p }: { p: Product }) {
               </a>
 
               <dl className="buy__info">
-                <dt>적립금</dt><dd>{won(Math.floor((unit * rate) / 100))} ({rate}%)</dd>
+                <dt>적립금</dt><dd>{won(Math.floor((unit * rate) / 100))} ({rate}%{demo.user() ? '' : ', 회원 구매 시'})</dd>
                 <dt>배송</dt><dd>무료배송 · 평일 오후 2시 전 결제 시 당일 출고</dd>
               </dl>
 

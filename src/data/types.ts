@@ -60,6 +60,8 @@ export interface User {
   pointLog: PointLog[];
   coupons: Coupon[];
   addr: Address | null;
+  /** 관심상품: 옛 데이터에는 없음 */
+  wish?: string[];
 }
 
 export interface Sum { list: number; disc: number; pay: number; ship: number; coupon: number; point: number; total: number; earn: number }
@@ -112,6 +114,7 @@ export interface Checkout { items: LineItem[]; from: 'cart' | 'buy' }
 export interface DemoState {
   v: 1;
   cart: CartLine[];
+  /** 로그인 전에 담은 관심상품: 로그인하면 회원 것으로 옮김 */
   wish: string[];
   users: User[];
   me: string | null;

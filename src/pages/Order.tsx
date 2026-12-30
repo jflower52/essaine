@@ -215,7 +215,7 @@ function OrderForm({ items }: { items: { id: string; color: string; size: string
           <dt>배송비</dt><dd>{sum.ship ? won(sum.ship) : '무료'}</dd>
         </dl>
         <div className="sum__total"><span>결제 금액</span><b>{won(sum.total)}</b></div>
-        <p className="sum__point">구매 확정 시 <b>{won(sum.earn)}</b> 적립</p>
+        <p className="sum__point">{u ? '구매 확정 시' : '회원으로 주문하면'} <b>{won(sum.earn)}</b> 적립</p>
         <div className={`field ord__agree${agreeErr ? ' is-error' : ''}`}>
           <label className="check"><input type="checkbox" id="o-agree" aria-describedby="o-agree-msg" checked={agree} onChange={e => { setAgree(e.target.checked); if (e.target.checked) setAgreeErr(''); }} /> 주문 내용을 확인했으며 결제에 동의합니다</label>
           <p className="field__msg" id="o-agree-msg">{agreeErr}</p>

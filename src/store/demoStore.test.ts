@@ -165,6 +165,22 @@ test('만 14세 이상: 14번째 생일부터', () => {
   expect(isOver14(`${y + 1}${md}`)).toBe(false);
 });
 
+describe('관심상품', () => {
+  test('회원마다 따로이고, 로그인 전에 담은 것은 로그인한 회원에게 옮겨짐', () => {
+    demo.reset();
+    expect(demo.wish()).toEqual([]);
+    demo.toggleWish('jacket');
+    demo.join({ id: 'other1', pw: 'abcd1234!', name: '다른회원', phone: '010-0000-0000', mail: 'a@b.example' });
+    expect(demo.wish()).toEqual(['jacket']);
+    demo.logout();
+    expect(demo.wish()).toEqual([]);
+    demo.login('demo', 'demo1234');
+    expect(demo.wish()).toEqual(['trench', 'cardigan', 'turtle', 'blouse']);
+    demo.toggleWish('trench');
+    expect(demo.isWish('trench')).toBe(false);
+  });
+});
+
 describe('접근 권한', () => {
   test('비회원 주문은 주문 비밀번호가 맞아야 취소됨', () => {
     demo.reset();
@@ -196,6 +212,7 @@ describe('접근 권한', () => {
 
   test('로그인 뒤 이동 주소는 사이트 안의 경로만', () => {
     expect(safeNext('/order/20261230-0000123')).toBe('/order/20261230-0000123');
+    expect(safeNext('/mypage#wish')).toBe('/mypage#wish');
     for (const bad of ['https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)', null]) expect(safeNext(bad)).toBeNull();
   });
 });

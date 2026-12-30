@@ -29,5 +29,5 @@ export const to = {
   lookbook: '/lookbook',
 };
 
-/** 로그인 뒤 돌아갈 주소로 써도 되는 값인지 (같은 사이트 안의 경로만) */
-export const safeNext = (next: string | null) => (next && /^\/[a-z0-9/-]*$/.test(next) && !next.startsWith('//') ? next : null);
+/** 로그인 뒤 돌아갈 주소로 써도 되는 값인지 (같은 사이트 안의 경로와 #구역만) */
+export const safeNext = (next: string | null) => (next && /^\/[a-z0-9/-]*(#[a-z]+)?$/.test(next) && !next.startsWith('//') ? next : null);

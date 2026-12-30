@@ -1,7 +1,7 @@
 // 회원가입: 약관 동의 · 정보 입력(아이디 중복 확인, 비밀번호 조건) · 가입 완료
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useDemo } from '../store/demoStore';
 import Field, { pwRules, PwRules } from '../components/Field';
 import { formatPhone, isOver14, RE } from '../lib/format';
@@ -36,6 +36,8 @@ export default function Join() {
   const [idNeedCheck, setIdNeedCheck] = useState(false);
   const [summary, setSummary] = useState('');
   const [joined, setJoined] = useState('');
+  const [wasIn] = useState(!!demo.user());
+  const toOrder = useSearchParams()[0].get('next') === to.order; // 주문서에서 로그인을 거쳐 온 경우
   const allRef = useRef<HTMLInputElement>(null);
   const doneRef = useRef<HTMLDivElement>(null);
 
@@ -79,6 +81,7 @@ export default function Join() {
     setJoined(t('j-name'));
   };
 
+  if (wasIn) return <Navigate to={to.mypage()} replace />;
   return (
     <main id="main" className="container join">
       <div className="join__head">
@@ -93,7 +96,7 @@ export default function Join() {
         <div className="join__done" ref={doneRef} tabIndex={-1}>
           <h2 className="t-h2 t-ko-head">{joined}님, 가입을 환영합니다</h2>
           <p>첫 구매 10% 쿠폰을 드렸고, 자동으로 로그인했습니다. 쿠폰은 주문서에서 바로 쓸 수 있습니다.</p>
-          <div className="join__done-cta"><Link className="btn btn--primary" to={to.list('new')}>신상품 보러 가기</Link><Link className="btn btn--line" to={to.mypage()}>마이페이지</Link></div>
+          <div className="join__done-cta"><Link className="btn btn--primary" to={toOrder ? to.order : to.list('new')}>{toOrder ? '주문 계속하기' : '신상품 보러 가기'}</Link><Link className="btn btn--line" to={to.mypage()}>마이페이지</Link></div>
           <p className="t-sm t-muted">가입 정보는 이 브라우저에만 저장되는 데모 데이터입니다. 실제 비밀번호는 쓰지 마세요.</p>
         </div>
       ) : (

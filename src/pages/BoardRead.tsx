@@ -1,7 +1,7 @@
 // 글 보기 (/board/:id): 공지 · 저널 · 상품 문의(비밀글 잠금) · 이 브라우저에서 쓴 후기
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { BOARD_NAMES, readablePosts } from '../data/boardPosts';
 import type { ReadablePost } from '../data/boardPosts';
 import { byId, useDemo } from '../store/demoStore';
@@ -42,7 +42,8 @@ export default function BoardRead() {
 
 function Post({ p }: { p: ReadablePost }) {
   const secret = p.kind === 'qna' && p.secret;
-  const [open, setOpen] = useState(!secret);
+  const mine = !!(useLocation().state as { mine?: boolean } | null)?.mine;
+  const [open, setOpen] = useState(!secret || mine);
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
 
