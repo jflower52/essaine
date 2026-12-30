@@ -4,15 +4,16 @@ import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { JOURNAL } from '../data/board';
 import { CATS } from '../data/products';
-import { byId } from '../store/demoStore';
+import { pickShown, useDemo } from '../store/demoStore';
 import { ProductGrid } from '../components/ProductCard';
-import { img, RE } from '../lib/format';
+import { img, priceOf, RE, won } from '../lib/format';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
 
 const HERO = '1770644935636-7105430e2e52';
-const NEW_IN = ['trench', 'crew', 'linendress', 'jacket', 'blouse', 'cable', 'poplin', 'knitset'].map(id => byId(id)!);
-const BEST = ['shirtdress', 'cashknit', 'trench', 'turtle'].map(id => byId(id)!);
+/** 신상품 진열 순서. 여기 없는 상품(관리자가 새로 등록)은 맨 앞에 */
+const NEW_ORDER = ['trench', 'crew', 'linendress', 'jacket', 'blouse', 'cable', 'poplin', 'knitset'];
+const BEST = ['shirtdress', 'cashknit', 'trench', 'turtle'];
 const HOME_CATS = [
   { slug: 'outer', img: '1681860317538-12f5b396c1bf', alt: '긴 코트를 입고 건물 앞에 선 모델' },
   { slug: 'knit', img: '1587999882859-34b3f313df77', alt: '흰 니트를 입고 들판에 앉은 모델' },
@@ -44,6 +45,7 @@ function Newsletter() {
 
 export default function Home() {
   useTitle(null);
+  const newIn = useDemo().products().filter(p => p.newIn).sort((a, b) => NEW_ORDER.indexOf(a.id) - NEW_ORDER.indexOf(b.id)).slice(0, 8);
   return (
     <main id="main">
       <section className="hero" aria-labelledby="hero-title">
@@ -79,7 +81,7 @@ export default function Home() {
             <div><h2 className="t-h2 t-ko-head" id="new-title">이번 주 신상품</h2><p>매주 목요일 오전 10시에 새 상품이 올라옵니다.</p></div>
             <Link className="btn btn--text" to={to.list('new')}>신상품 전체 보기</Link>
           </div>
-          <ProductGrid items={NEW_IN} />
+          <ProductGrid items={newIn} />
         </div>
       </section>
 
@@ -91,8 +93,7 @@ export default function Home() {
             <p className="ko">오트밀 니트 셋업으로 완성하는 집과 밖의 경계</p>
             <p>울 70%를 섞은 부드러운 니트를 위아래 같은 톤으로 맞췄습니다. 따로 입어도, 함께 입어도 단정합니다.</p>
             <ul className="edit__list">
-              <li><Link to={to.product('crew')}><b>울 블렌드 크루넥 니트</b><span>159,000원</span></Link></li>
-              <li><Link to={to.product('wide')}><b>와이드 울 슬랙스</b><span>129,000원</span></Link></li>
+              {pickShown(['crew', 'wide']).map(p => <li key={p.id}><Link to={to.product(p.id)}><b>{p.name}</b><span>{p.soldout ? '품절' : won(priceOf(p))}</span></Link></li>)}
             </ul>
             <Link className="btn btn--primary" to={to.lookbook}>룩북 전체 보기</Link>
           </div>
@@ -105,7 +106,7 @@ export default function Home() {
             <div><h2 className="t-h2 t-ko-head" id="best-title">지금 가장 많이 찾는 옷</h2><p>최근 30일 판매량 기준</p></div>
             <Link className="btn btn--text" to={to.list('best')}>베스트 전체 보기</Link>
           </div>
-          <ProductGrid items={BEST} ranked />
+          <ProductGrid items={pickShown(BEST)} ranked />
         </div>
       </section>
 

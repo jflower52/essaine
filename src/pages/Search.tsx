@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CATS, PRODUCTS } from '../data/products';
+import { CATS } from '../data/products';
 import type { Product } from '../data/types';
-import { byId } from '../store/demoStore';
+import { pickShown, useDemo } from '../store/demoStore';
 import { ProductGrid } from '../components/ProductCard';
 import { SearchIcon } from '../components/Icons';
 import { priceOf } from '../lib/format';
@@ -12,11 +12,12 @@ import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
 
 const POPULAR = ['트렌치코트', '린넨', '캐시미어', '니트', '와이드', '원피스'];
-const SUGGEST = ['shirtdress', 'cashknit', 'trench', 'turtle'].map(id => byId(id)!);
+const SUGGEST = ['shirtdress', 'cashknit', 'trench', 'turtle'];
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
 const keysOf = (p: Product) => norm([p.name, p.cateKo, p.mat, ...p.colors.map(c => c[1]), p.newIn ? '신상품 NEW' : '', p.sale ? '세일 할인 SALE' : ''].join(' '));
 
 export default function Search() {
+  const demo = useDemo();
   const [params, setParams] = useSearchParams();
   const term = (params.get('q') || '').trim();
   const [input, setInput] = useState(term);
@@ -30,7 +31,7 @@ export default function Search() {
   useEffect(() => { if (!term) inputRef.current?.focus(); }, []);
 
   const words = term.split(/\s+/).filter(Boolean).map(norm);
-  const hit = term ? PRODUCTS.filter(p => words.every(w => keysOf(p).includes(w))) : [];
+  const hit = term ? demo.products().filter(p => words.every(w => keysOf(p).includes(w))) : [];
   useTitle(!term ? '검색' : hit.length ? `‘${term}’ 검색 결과` : `‘${term}’ 검색 결과 없음`);
 
   const counts: Record<string, number> = {};
@@ -82,7 +83,7 @@ export default function Search() {
             <li>소재(린넨, 울, 캐시미어)나 색(아이보리, 차콜)으로도 찾을 수 있습니다.</li>
           </ul>
           <div className="sec-head"><div><h3 className="t-h3 t-ko-head">이번 주 많이 본 상품</h3></div></div>
-          <ProductGrid items={SUGGEST} />
+          <ProductGrid items={pickShown(SUGGEST)} />
         </section>
       )}
     </main>

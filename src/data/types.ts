@@ -16,6 +16,8 @@ export interface Product {
   price: number;
   sale: number;
   soldout: boolean;
+  /** 관리자가 숨긴 상품: 목록 · 상세에 안 나오지만 지난 주문에는 남음 */
+  hidden?: boolean;
   newIn: boolean;
   /** 최근 30일 판매 순위 */
   rank: number;
@@ -123,4 +125,10 @@ export interface DemoState {
   checkout: Checkout | null;
   savedId: string;
   seq: number;
+  /** 관리자 로그인 상태(회원 로그인과 따로) */
+  admin?: boolean;
+  /** 관리자가 등록하거나 고친 상품 */
+  products?: Product[];
+  /** 관리자가 쓴 문의 답변: 문의 id → 답변 */
+  answers?: Record<string, string>;
 }

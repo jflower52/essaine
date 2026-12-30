@@ -16,10 +16,10 @@ export const reviewRows = (user: UserPost[], seed: SeedReview[]) => [
 ];
 
 /** 목록용 문의: 이 브라우저에서 쓴 문의 + 예시 문의 (게시판 · 상품 상세 공통) */
-export const qnaRows = (user: UserPost[], seed: SeedQna[]) => [
+export const qnaRows = (user: UserPost[], seed: SeedQna[], answers: Record<string, string>) => [
   ...user.map(q => ({ id: q.id, c: q.cate, p: q.pid, t: q.title, w: q.w, d: q.d, s: q.secret, done: false })),
   ...seed,
-];
+].map(q => ({ ...q, done: q.done || !!answers[q.id] }));
 
 export type ReadablePost =
   | { kind: 'notice' | 'journal'; id: string; title: string; n: Notice }

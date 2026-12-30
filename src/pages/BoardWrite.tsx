@@ -2,34 +2,18 @@
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { PRODUCTS } from '../data/products';
 import { BOARD_NAMES, QNA_CATES as QCATES } from '../data/boardPosts';
 import { byId, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import { StarIcon } from '../components/Icons';
 import { hash, won } from '../lib/format';
+import { shrink } from '../lib/shrink';
 import { focusFirst, useForm } from '../lib/useForm';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
 
 type WBoard = 'qna' | 'review';
 const POINT_MSG = '배송 완료된 주문에서 쓴 후기는 적립금을 드립니다. 사진 후기 2,000원, 글 후기 500원 (주문당 한 번).';
-
-/** 저장 공간을 아끼려고 사진은 가로세로 320px 이하 JPEG로 줄여서 보관 */
-const shrink = (file: File) => new Promise<string>(resolve => {
-  const im = new Image();
-  im.onload = () => {
-    const k = Math.min(1, 320 / Math.max(im.width, im.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(im.width * k);
-    c.height = Math.round(im.height * k);
-    c.getContext('2d')!.drawImage(im, 0, 0, c.width, c.height);
-    URL.revokeObjectURL(im.src);
-    resolve(c.toDataURL('image/jpeg', 0.72));
-  };
-  im.onerror = () => resolve('');
-  im.src = URL.createObjectURL(file);
-});
 
 export default function BoardWrite() {
   const demo = useDemo();
@@ -59,7 +43,7 @@ export default function BoardWrite() {
   const onFiles = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files || [])].filter(x => x.type.startsWith('image/'));
     setFileMsg(files.length > 3 ? '사진은 3장까지 올릴 수 있습니다. 앞의 3장만 첨부합니다.' : POINT_MSG);
-    setPhotos((await Promise.all(files.slice(0, 3).map(shrink))).filter(Boolean));
+    setPhotos((await Promise.all(files.slice(0, 3).map(x => shrink(x, 320)))).filter(Boolean));
   };
 
   const submit = (e: FormEvent) => {
@@ -112,7 +96,7 @@ export default function BoardWrite() {
           <div className="field__row">
             <select className="select" id="w-prd" value={v['w-prd']} aria-describedby="w-prd-msg" aria-invalid={!!f.error('w-prd')} onChange={e => { f.set('w-prd', e.target.value); f.touch('w-prd'); }}>
               <option value="">상품을 고르지 않음</option>
-              {PRODUCTS.map(p => <option key={p.id} value={p.id}>{p.name}{p.soldout ? ' (품절)' : ''}</option>)}
+              {demo.products().map(p => <option key={p.id} value={p.id}>{p.name}{p.soldout ? ' (품절)' : ''}</option>)}
             </select>
           </div>
           <p className="field__msg" id="w-prd-msg">{f.error('w-prd')}</p>

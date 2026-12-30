@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Coupon, PayMethod } from '../data/types';
-import { byId, calc, couponAmt, isCouponLive, useDemo } from '../store/demoStore';
+import { byId, calc, canBuy, couponAmt, isCouponLive, useDemo } from '../store/demoStore';
 import Field from '../components/Field';
 import OrderItems from '../components/OrderItems';
 import Steps from '../components/Steps';
@@ -19,13 +19,15 @@ export default function Order() {
   useTitle('주문서 작성');
   const demo = useDemo();
   const co = demo.checkout();
-  const items = co ? co.items.filter(i => byId(i.id)) : [];
+  const items = co ? co.items.filter(canBuy) : [];
+  const out = co ? co.items.length - items.length : 0;
   return (
     <main id="main" className="container cart ord">
       <div className="cart__head">
         <h1 className="t-h2 t-ko-head">주문서 작성</h1>
         <Steps cur={1} />
       </div>
+      {out > 0 && <p className="t-sm t-muted" role="status">그사이 품절된 상품 {out}개를 주문서에서 뺐습니다.</p>}
       {/* key: 로그인 · 로그아웃하면 앞사람의 이름 · 주소가 남지 않게 새로 그림 */}
       {items.length ? <OrderForm key={demo.state.me} items={items} /> : (
         <div className="cart__empty ord__empty">

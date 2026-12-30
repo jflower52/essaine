@@ -3,9 +3,9 @@ import type { Product } from '../data/types';
 
 export const won = (n: number) => Math.round(n).toLocaleString('ko-KR') + '원';
 
-/** Unsplash 사진 주소 (가로 w, 세로 h로 잘라 받기) */
+/** Unsplash 사진 주소 (가로 w, 세로 h로 잘라 받기). 관리자가 올린 사진(data:)은 그대로 */
 export const img = (id: string, w = 700, h?: number) =>
-  `https://images.unsplash.com/photo-${id}?w=${w}${h ? `&h=${h}` : ''}&q=80&auto=format&fit=crop`;
+  id.startsWith('data:') ? id : `https://images.unsplash.com/photo-${id}?w=${w}${h ? `&h=${h}` : ''}&q=80&auto=format&fit=crop`;
 
 export const priceOf = (p: Product) => p.sale || p.price;
 export const saleRate = (p: Product) => Math.round((1 - p.sale / p.price) * 100);

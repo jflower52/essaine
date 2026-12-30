@@ -18,6 +18,7 @@ import './styles/board.css';
 import './styles/about.css';
 import './styles/search.css';
 import './styles/lookbook.css';
+import './styles/admin.css';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 

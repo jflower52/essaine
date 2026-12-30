@@ -20,6 +20,7 @@ const BoardWrite = lazy(() => import('./pages/BoardWrite'));
 const About = lazy(() => import('./pages/About'));
 const Search = lazy(() => import('./pages/Search'));
 const Lookbook = lazy(() => import('./pages/Lookbook'));
+const Admin = lazy(() => import('./pages/Admin'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 export default function App() {
@@ -43,6 +44,7 @@ export default function App() {
         <Route path="about" element={<About />} />
         <Route path="search" element={<Search />} />
         <Route path="lookbook" element={<Lookbook />} />
+        <Route path="admin/:tab?" element={<Admin />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

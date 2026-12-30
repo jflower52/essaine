@@ -1,6 +1,6 @@
 /* =========================================================
    ESSAINE 데모 저장소
-   장바구니 · 관심상품 · 회원 · 주문 · 게시글을 이 브라우저(localStorage)에만 저장합니다.
+   장바구니 · 관심상품 · 회원 · 주문 · 게시글 · 관리자가 고친 상품을 이 브라우저(localStorage)에만 저장합니다.
    서버, 실제 결제, 실제 배송은 없습니다.
    React에서는 useDemo() 훅으로 읽고, 바뀌면 구독한 화면이 다시 그려집니다.
    ========================================================= */
@@ -16,7 +16,20 @@ export const FREE_SHIP = 50000;
 export const SHIP_FEE = 3000;
 const GRADES: [string, number][] = [['WELCOME', 0], ['SILVER', 500000], ['GOLD', 1000000]];
 
-export const byId = (id: string | null | undefined): Product | undefined => PRODUCTS.find(p => p.id === id);
+/** 기본 상품에 관리자가 등록하거나 고친 상품을 합친 목록. 바뀔 때만 새 배열이 됨 */
+let products = PRODUCTS;
+const mergeProducts = (edits: Product[] = []) => [
+  ...edits.filter(e => !PRODUCTS.some(p => p.id === e.id)),
+  ...PRODUCTS.map(p => edits.find(e => e.id === p.id) ?? p),
+];
+export const byId = (id: string | null | undefined): Product | undefined => products.find(p => p.id === id);
+/** 화면에 보이는 상품만 */
+export const pickShown = (ids: string[]) => ids.map(byId).filter((p): p is Product => !!p && !p.hidden);
+/** 지금 살 수 있는 옵션인지: 품절 · 숨김 · 없앤 컬러는 못 삼 */
+export const canBuy = (i: { id: string; color: string }) => {
+  const p = byId(i.id);
+  return !!p && !p.soldout && !p.hidden && p.colors.some(c => c[1] === i.color);
+};
 export const lineKey = (i: { id: string; color: string; size: string }) => `${i.id}|${i.color}|${i.size}`;
 
 /** 금액 계산 (장바구니 · 주문서 공통). rate는 적립률(%) */
@@ -42,6 +55,10 @@ export const canReturn = (o: Order) => o.state === 'done' && !o.reviewed && !o.c
 
 /** 구매 확정할 수 있는 주문인지: 배송 완료일이 있는 주문만(없는 옛 예시 주문은 이미 적립됨) */
 export const canConfirm = (o: Order) => o.state === 'done' && !!o.got && !o.confirmed;
+
+/** 관리자가 주문을 다음 단계로 넘기는 순서 */
+export const NEXT_STATE: Partial<Record<Order['state'], Order['state']>> = { pay: 'ready', ready: 'ship', ship: 'done' };
+const ADMIN = { id: 'admin', pw: hash('admin1234') };
 
 /** 쿠폰 할인액: 정률은 10원 단위 내림 후 최대 금액까지, 정액은 그대로 */
 export const couponAmt = (c: Coupon | undefined, pay: number) =>
@@ -97,6 +114,17 @@ const seed = (): DemoState => ({
     makeOrder(23, 'done', [{ id: 'cashknit', color: '아이보리', size: 'M', qty: 1 }]),
     makeOrder(73, 'done', [{ id: 'trouser', color: '아이보리', size: 'M', qty: 1 }]),
     makeOrder(152, 'done', [{ id: 'shirtdress', color: '오트밀', size: 'S', qty: 1 }], { reviewed: true }),
+    // 관리자 화면에서 처리해 볼 비회원 주문
+    makeOrder(1, 'pay', [{ id: 'trench', color: '베이지', size: 'M', qty: 1 }], {
+      user: null, pay: 'bank', depositor: '박지우',
+      buyer: { name: '박지우', phone: '010-0000-0001', mail: 'guest1@essaine.example' },
+      ship: { name: '박지우', phone: '010-0000-0001', zip: '06000', a1: '서울 강남구 압구정로', a2: '', memo: '배송 전에 연락 주세요' },
+    }),
+    makeOrder(2, 'ready', [{ id: 'cable', color: '오트밀', size: 'S', qty: 1 }, { id: 'wide', color: '그레이', size: 'S', qty: 1 }], {
+      user: null, pay: 'phone',
+      buyer: { name: '이하은', phone: '010-0000-0002', mail: 'guest2@essaine.example' },
+      ship: { name: '이하은', phone: '010-0000-0002', zip: '48000', a1: '부산 해운대구 센텀중앙로', a2: '', memo: '' },
+    }),
   ],
   posts: [],
   checkout: null,
@@ -108,8 +136,12 @@ const seed = (): DemoState => ({
 const load = (): DemoState => {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null') as DemoState | null;
-    if (s && s.v === 1) return s;
+    if (s && s.v === 1) {
+      products = mergeProducts(s.products);
+      return s;
+    }
   } catch { /* 깨진 데이터는 새로 만듦 */ }
+  products = PRODUCTS;
   const s = seed();
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장 공간 없음 */ }
   return s;
@@ -155,9 +187,28 @@ const enter = (id: string) => {
   commit();
 };
 
+/** 주문을 취소 · 반품으로 바꾸고, 회원이 쓴 적립금과 쿠폰을 돌려줌 */
+const undoOrder = (o: Order, state: 'cancel' | 'return') => {
+  S.orders = S.orders.map(x => (x.no === o.no ? { ...x, state } : x));
+  if (o.user && o.sum.point) {
+    S.users = S.users.map(u => (u.id === o.user
+      ? { ...u, points: u.points + o.sum.point, pointLog: [{ d: ymd(new Date()), t: state === 'return' ? '반품으로 돌려받음' : '주문 취소로 돌려받음', v: o.sum.point }, ...u.pointLog] }
+      : u));
+  }
+  const c = o.coupon;
+  if (o.user && c) {
+    S.users = S.users.map(u => (u.id === o.user && !u.coupons.some(x => x.id === c.id) ? { ...u, coupons: [...u.coupons, c] } : u));
+  }
+  commit();
+};
+
 // ---------- 외부에서 쓰는 API ----------
 export const demo = {
   get state(): Readonly<DemoState> { return S; },
+
+  // ---- 상품 ----
+  /** 쇼핑몰에 보이는 상품 */
+  products: () => products.filter(p => !p.hidden),
 
   // ---- 장바구니 ----
   cart: (): CartLine[] => S.cart.filter(i => byId(i.id)),
@@ -189,7 +240,7 @@ export const demo = {
 
   // ---- 관심상품 ----
   isWish: (id: string) => wishIds().includes(id),
-  wish: () => wishIds().filter(id => byId(id)),
+  wish: () => pickShown(wishIds()).map(p => p.id),
   toggleWish(id: string) {
     const ids = wishIds();
     const on = !ids.includes(id);
@@ -255,9 +306,9 @@ export const demo = {
     commit();
   },
   checkout: () => S.checkout,
-  /** 주문서가 이미 비었으면(방금 주문함) null: 결제 버튼을 두 번 눌러도 주문 · 차감은 한 번 */
+  /** 주문서가 이미 비었으면(방금 주문함) null: 결제 버튼을 두 번 눌러도 주문 · 차감은 한 번. 그사이 품절된 상품이 있어도 null */
   placeOrder(o: Omit<Order, 'no' | 'date' | 'state' | 'reviewed'>) {
-    if (!S.checkout) return null;
+    if (!S.checkout || !o.items.every(canBuy)) return null;
     const date = ymd(new Date());
     const u = currentUser();
     const order: Order = {
@@ -278,7 +329,7 @@ export const demo = {
       S.users = S.users.map(x => (x.id === u.id ? next : x));
     }
     if (S.checkout?.from === 'cart') {
-      const keys = S.checkout.items.map(lineKey);
+      const keys = o.items.map(lineKey);
       S.cart = S.cart.filter(c => !keys.includes(lineKey(c)));
     }
     S.checkout = null;
@@ -307,17 +358,7 @@ export const demo = {
     if (!o) return false;
     const back = canReturn(o);
     if (!back && !['pay', 'ready'].includes(o.state)) return false;
-    S.orders = S.orders.map(x => (x.no === no ? { ...x, state: back ? 'return' : 'cancel' } : x));
-    if (o.user && o.sum.point) {
-      S.users = S.users.map(u => (u.id === o.user
-        ? { ...u, points: u.points + o.sum.point, pointLog: [{ d: ymd(new Date()), t: back ? '반품으로 돌려받음' : '주문 취소로 돌려받음', v: o.sum.point }, ...u.pointLog] }
-        : u));
-    }
-    const c = o.coupon;
-    if (o.user && c) {
-      S.users = S.users.map(u => (u.id === o.user && !u.coupons.some(x => x.id === c.id) ? { ...u, coupons: [...u.coupons, c] } : u));
-    }
-    commit();
+    undoOrder(o, back ? 'return' : 'cancel');
     return true;
   },
 
@@ -348,6 +389,60 @@ export const demo = {
       throw e;
     }
     return post;
+  },
+
+  answers: () => S.answers ?? {},
+
+  // ---- 관리자: 모두 관리자 로그인을 확인. 데모라 브라우저 안의 검사일 뿐, 실제 서비스는 서버에서 확인해야 함 ----
+  isAdmin: () => !!S.admin,
+  adminLogin(id: string, pw: string) {
+    if (id !== ADMIN.id || hash(pw) !== ADMIN.pw) return false;
+    S.admin = true;
+    commit();
+    return true;
+  },
+  adminLogout() {
+    S.admin = false;
+    commit();
+  },
+  allOrders: () => (S.admin ? [...S.orders].sort((a, b) => b.no.localeCompare(a.no)) : []),
+  allProducts: () => (S.admin ? products : []),
+  /** 입금 대기 → 배송 준비 → 배송 중 → 배송 완료. from: 화면에서 본 상태(그사이 바뀌었으면 넘기지 않음) */
+  advanceOrder(no: string, from: Order['state']) {
+    const o = S.orders.find(x => x.no === no);
+    const next = NEXT_STATE[from];
+    if (!S.admin || !o || o.state !== from || !next) return null;
+    S.orders = S.orders.map(x => (x.no === no ? { ...x, state: next, ...(next === 'done' && { got: ymd(new Date()) }) } : x));
+    commit();
+    return next;
+  },
+  /** 배송 전 주문을 판매자가 취소 */
+  adminCancel(no: string) {
+    const o = S.orders.find(x => x.no === no);
+    if (!S.admin || !o || !['pay', 'ready'].includes(o.state)) return false;
+    undoOrder(o, 'cancel');
+    return true;
+  },
+  /** 상품 등록 · 수정. 저장 공간이 모자라면(사진) 예외를 던짐 */
+  saveProduct(p: Product) {
+    if (!S.admin) return false;
+    const before = S.products;
+    S.products = [p, ...(before ?? []).filter(x => x.id !== p.id)];
+    products = mergeProducts(S.products);
+    try {
+      commit(true);
+    } catch (e) {
+      S.products = before;
+      products = mergeProducts(before);
+      throw e;
+    }
+    return true;
+  },
+  saveAnswer(id: string, text: string) {
+    if (!S.admin || !text.trim()) return false;
+    S.answers = { ...S.answers, [id]: text.trim() };
+    commit();
+    return true;
   },
 
   // ---- 처음으로 ----

@@ -41,9 +41,11 @@ export default function BoardRead() {
 }
 
 function Post({ p }: { p: ReadablePost }) {
+  const demo = useDemo();
+  const answer = demo.answers()[p.id] || (p.kind === 'qna' && p.seed?.a);
   const secret = p.kind === 'qna' && p.secret;
   const mine = !!(useLocation().state as { mine?: boolean } | null)?.mine;
-  const [open, setOpen] = useState(!secret || mine);
+  const [open, setOpen] = useState(!secret || mine || demo.isAdmin());
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
 
@@ -100,8 +102,8 @@ function Post({ p }: { p: ReadablePost }) {
               {p.kind === 'qna' && p.seed && <p>{p.seed.q}</p>}
               {p.user && p.user.body.split('\n').filter(Boolean).map((t, i) => <p key={i}>{t}</p>)}
               {p.user?.photos.map((src, i) => <img key={i} className="post__photo" src={src} alt={`첨부 사진 ${i + 1}`} width={240} height={240} />)}
-              {p.kind === 'qna' && (p.seed?.a
-                ? <div className="answer"><p className="answer__who">ESSAINE 답변</p><p>{p.seed.a}</p></div>
+              {p.kind === 'qna' && (answer
+                ? <div className="answer"><p className="answer__who">ESSAINE 답변</p>{answer.split('\n').filter(Boolean).map((t, i) => <p key={i}>{t}</p>)}</div>
                 : <div className="answer is-wait"><p>답변을 준비하고 있습니다. 영업일 기준 1일 안에 답변드립니다.</p></div>)}
             </>
           )}

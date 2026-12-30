@@ -1,8 +1,8 @@
 // 상품 목록: 분류(?cate=) · 정렬(?sort=, 상품을 보고 돌아와도 유지)
-import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CATS, PRODUCTS } from '../data/products';
+import { CATS } from '../data/products';
 import type { Product } from '../data/types';
+import { useDemo } from '../store/demoStore';
 import ProductCard from '../components/ProductCard';
 import { priceOf } from '../lib/format';
 import { to } from '../lib/routes';
@@ -23,6 +23,7 @@ const SORT_KEY: Record<Sort, (p: Product) => number> = {
 };
 
 export default function ProductList() {
+  const products = useDemo().products();
   const [params, setParams] = useSearchParams();
   const cate = params.get('cate');
   const filter: Filter = CHIPS.some(([k]) => k === cate) ? (cate as Filter) : 'all';
@@ -30,10 +31,8 @@ export default function ProductList() {
   const sort: Sort = Object.hasOwn(SORT_KEY, s) ? (s as Sort) : 'order';
   useTitle(TITLES[filter]);
 
-  const shown = useMemo(() => {
-    const s = filter === 'best' && sort === 'order' ? 'rank' : sort;
-    return PRODUCTS.filter(p => match(p, filter)).sort((a, b) => SORT_KEY[s](a) - SORT_KEY[s](b));
-  }, [filter, sort]);
+  const by = filter === 'best' && sort === 'order' ? 'rank' : sort;
+  const shown = products.filter(p => match(p, filter)).sort((a, b) => SORT_KEY[by](a) - SORT_KEY[by](b));
 
   const go = (f: Filter, by: Sort) => setParams({ ...(f !== 'all' && { cate: f }), ...(by !== 'order' && { sort: by }) }, { replace: true });
 
@@ -51,7 +50,7 @@ export default function ProductList() {
       <div className="plp__cates" role="group" aria-label="분류">
         {CHIPS.map(([k, t]) => (
           <button key={k} className="chip" type="button" aria-pressed={filter === k} onClick={() => go(k, sort)}>
-            {t}<span>{PRODUCTS.filter(p => match(p, k)).length}</span>
+            {t}<span>{products.filter(p => match(p, k)).length}</span>
           </button>
         ))}
       </div>

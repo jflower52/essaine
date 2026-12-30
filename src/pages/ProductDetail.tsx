@@ -1,12 +1,12 @@
 // 상품 상세 (/products/:id): 사진 · 옵션 담기 · 장바구니/바로 구매 · 상세 · 사이즈 · 후기 · 문의 · 추천
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, TouchEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { JACKET, PRODUCTS, SEED_REVIEWS } from '../data/products';
+import { JACKET, SEED_REVIEWS } from '../data/products';
 import { SEED_QNA } from '../data/board';
 import { qnaRows, reviewRows } from '../data/boardPosts';
 import type { CateSlug, Product } from '../data/types';
-import { byId, useDemo } from '../store/demoStore';
+import { byId, pickShown, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import ProductCard, { badgeClass, badgeOf } from '../components/ProductCard';
 import WishButton from '../components/WishButton';
@@ -33,9 +33,10 @@ const CARE: Record<CateSlug, string> = {
 };
 
 export default function ProductDetailPage() {
+  useDemo();
   const { id } = useParams();
   const p = byId(id);
-  if (!p) return <NotFound what="상품" />;
+  if (!p || p.hidden) return <NotFound what="상품" />;
   return <ProductDetail key={p.id} p={p} />;
 }
 
@@ -179,8 +180,10 @@ function ProductDetail({ p }: { p: Product }) {
   const [barOn, setBarOn] = useState(false);
   const [tab, setTab] = useState('');
 
-  const shots: [string, string][] = isJ ? JACKET.gallery : [[p.img, p.alt], ...(p.hover ? [[p.hover, `${p.name}을 입은 다른 모습`] as [string, string]] : [])];
-  const storyImg: [string, string] = isJ ? JACKET.gallery[2] : [p.hover || p.img, p.alt];
+  // 관리자가 대표 사진을 바꾸면 준비된 사진 4장 대신 새 사진을 씀
+  const isJShots = isJ && p.img === JACKET.gallery[0][0];
+  const shots: [string, string][] = isJShots ? JACKET.gallery : [[p.img, p.alt], ...(p.hover ? [[p.hover, `${p.name}을 입은 다른 모습`] as [string, string]] : [])];
+  const storyImg: [string, string] = isJShots ? JACKET.gallery[2] : [p.hover || p.img, p.alt];
 
   // ---- 후기: 이 브라우저에서 쓴 후기 + 예시 후기 ----
   const userRv = demo.posts('review').filter(r => r.pid === p.id);
@@ -191,12 +194,12 @@ function ProductDetail({ p }: { p: Product }) {
   const score = rvCount ? rvSum / rvCount : 0;
 
   // ---- 상품 문의 ----
-  const qnas = qnaRows(demo.posts('qna').filter(q => q.pid === p.id), SEED_QNA.filter(q => q.p === p.id));
+  const qnas = qnaRows(demo.posts('qna').filter(q => q.pid === p.id), SEED_QNA.filter(q => q.p === p.id), demo.answers());
 
   // ---- 함께 입기 좋은 옷 ----
-  const related = useMemo(() => (isJ
-    ? ['trouser', 'poplin', 'crew', 'cardigan'].map(x => byId(x)!)
-    : PRODUCTS.filter(x => x.id !== p.id && !x.soldout).sort((a, b) => Number(a.cate === p.cate) - Number(b.cate === p.cate) || a.rank - b.rank).slice(0, 4)), [p, isJ]);
+  const related = isJ
+    ? pickShown(['trouser', 'poplin', 'crew', 'cardigan'])
+    : demo.products().filter(x => x.id !== p.id && !x.soldout).sort((a, b) => Number(a.cate === p.cate) - Number(b.cate === p.cate) || a.rank - b.rank).slice(0, 4);
 
   const [heads, rows] = TABLES[p.cate] || TABLES.default;
 

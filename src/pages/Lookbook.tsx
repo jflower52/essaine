@@ -1,6 +1,6 @@
 // 룩북: 2027 Spring, 룩마다 입은 상품으로 바로 이동
 import { Link } from 'react-router-dom';
-import { byId } from '../store/demoStore';
+import { pickShown, useDemo } from '../store/demoStore';
 import { img, priceOf, won } from '../lib/format';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
@@ -18,6 +18,7 @@ const LOOKS: [img: string, alt: string, items: string[]][] = [
 
 export default function Lookbook() {
   useTitle('2027 Spring 룩북');
+  useDemo();
   return (
     <main id="main" className="lb">
       <header className="container lb__head">
@@ -26,18 +27,15 @@ export default function Lookbook() {
         <p className="lb__lead">얇은 린넨 재킷과 코튼 트렌치, 한 겹 덜어 낸 니트. 쌀쌀한 아침과 따뜻한 오후를 한 벌로 지나는 여덟 가지 방법입니다.</p>
       </header>
       <ol className="container lb__list">
-        {LOOKS.map(([src, alt, ids], i) => (
+        {LOOKS.map(([src, alt, ids]) => [src, alt, pickShown(ids)] as const).map(([src, alt, items], i) => (
           <li key={src} className={`look look--${i % 4}`} id={`look-${i + 1}`}>
             <figure className="look__img"><img src={img(src, 1100, 1375)} alt={alt} width={1100} height={1375} loading={i < 2 ? 'eager' : 'lazy'} /></figure>
             <div className="look__info">
               <h2 className="look__n">Look {String(i + 1).padStart(2, '0')}</h2>
               <ul className="look__items" aria-label={`Look ${i + 1} 착용 상품`}>
-                {ids.map(id => {
-                  const p = byId(id)!;
-                  return <li key={id}><Link to={to.product(id)}><span>{p.name}</span><b>{p.soldout ? '품절' : won(priceOf(p))}</b></Link></li>;
-                })}
+                {items.map(p => <li key={p.id}><Link to={to.product(p.id)}><span>{p.name}</span><b>{p.soldout ? '품절' : won(priceOf(p))}</b></Link></li>)}
               </ul>
-              <Link className="btn btn--text" to={to.product(ids[0])}>이 룩 보러 가기</Link>
+              {items[0] && <Link className="btn btn--text" to={to.product(items[0].id)}>이 룩 보러 가기</Link>}
             </div>
           </li>
         ))}

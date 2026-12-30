@@ -32,7 +32,7 @@ export default function Board() {
   const hit = (text: string) => text.toLowerCase().includes(q.toLowerCase());
   const articles = board === 'journal' ? JOURNAL : NOTICES;
   const notices = articles.filter(n => hit(n.t));
-  const qnas = qnaRows(demo.posts('qna'), SEED_QNA)
+  const qnas = qnaRows(demo.posts('qna'), SEED_QNA, demo.answers())
     .filter(x => hit(x.t) && (qcate === '전체' || x.c === qcate));
   const reviews = reviewRows(demo.posts('review'), SEED_REVIEWS)
     .filter(r => hit(`${r.title} ${r.t}`) && (!photoOnly || r.img || r.photos.length));

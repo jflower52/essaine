@@ -25,17 +25,18 @@ function ScrollManager() {
 
 export default function Layout() {
   const { pathname } = useLocation();
+  const admin = pathname.startsWith('/admin'); // 관리자 화면은 자체 머리글을 씀
   return (
     <>
       <a className="skip" href="#main">본문 바로가기</a>
       <ScrollManager />
-      <Header />
+      {!admin && <Header />}
       <ErrorBoundary path={pathname}>
         <Suspense fallback={<main id="main" className="container page-loading" />}>
           <Outlet />
         </Suspense>
       </ErrorBoundary>
-      <Footer />
+      {!admin && <Footer />}
       <Toast />
     </>
   );

@@ -7,7 +7,7 @@ import { to } from '../lib/routes';
 export default function Footer() {
   const navigate = useNavigate();
   const reset = () => {
-    if (!window.confirm('장바구니, 회원, 주문, 게시글을 처음 상태로 되돌릴까요?')) return;
+    if (!window.confirm('장바구니, 회원, 주문, 게시글, 관리자가 고친 상품을 처음 상태로 되돌릴까요?')) return;
     demo.reset();
     navigate(to.home);
     window.scrollTo({ top: 0 });
@@ -50,6 +50,7 @@ export default function Footer() {
         </div>
         <div className="ft__demo">
           <p>장바구니, 회원, 주문, 게시글은 이 브라우저에만 저장되는 데모 데이터입니다. 실제 결제와 배송은 없습니다.</p>
+          <Link className="btn btn--text" to={to.admin()}>관리자 화면</Link>
           <button className="btn btn--text" type="button" onClick={reset}>데모 데이터 처음으로</button>
         </div>
       </div>

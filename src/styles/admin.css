@@ -1,0 +1,50 @@
+/* =========================================================
+   ESSAINE — 관리자 (목록 · 폼은 마이페이지 · 게시판 스타일을 같이 씀)
+   ========================================================= */
+.adm-hd { border-bottom: 1px solid var(--c-line); background: var(--c-paper); }
+.adm-hd__in { min-height: var(--header-h); display: flex; align-items: center; gap: var(--s-4); }
+.adm-hd .logo { font-size: 20px; }
+.adm-hd__tag { font-size: var(--fs-xs); color: var(--c-muted); white-space: nowrap; }
+.adm-hd__shop { margin-left: auto; }
+.adm-hd .btn { flex: none; }
+.adm { min-height: 80vh; align-content: start; }
+.adm .my__body { gap: var(--s-5); }
+.adm h1 { margin: 0; }
+.adm-login { min-height: 80vh; }
+
+.adm-sum { margin: 0; }
+.adm-sum b { font-size: var(--fs-h3); font-weight: 500; margin: 0 var(--s-2); }
+.adm-order { display: grid; grid-template-columns: minmax(0, 1fr) 140px 200px; gap: var(--s-5); align-items: center; }
+.adm-act { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.adm-order .adm-act { justify-content: flex-end; }
+.adm-more summary { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-xs); color: var(--c-muted); cursor: pointer; }
+.adm-more summary:hover { color: var(--c-ink); }
+.adm-more[open] { padding-bottom: var(--s-3); }
+.adm-more .spec { margin-top: var(--s-4); }
+.adm-more .spec dd { overflow-wrap: anywhere; }
+
+.order.adm-prd { grid-template-columns: 60px minmax(0, 1fr) auto auto; align-items: center; padding: var(--s-4) 0; }
+.adm-prd img { width: 60px; height: 80px; object-fit: cover; background: var(--c-surface); }
+.adm-form { max-width: 640px; }
+.adm-form fieldset { gap: var(--s-2); }
+.adm-photo { width: 120px; height: 160px; object-fit: cover; background: var(--c-surface); }
+.adm-checks { display: flex; flex-wrap: wrap; gap: 0 var(--s-5); }
+
+.adm-state { margin-left: auto; }
+.adm-q { margin: 0; font-size: var(--fs-md); font-weight: 600; display: flex; align-items: center; gap: var(--s-2); }
+.adm-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.adm-answer { min-height: 120px; padding-bottom: var(--s-3); }
+
+@media (max-width: 767px) {
+  .adm-hd__in { gap: var(--s-3); }
+  .adm-hd .logo { font-size: 16px; letter-spacing: .2em; }
+  .adm-order { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3); }
+  .adm-order .order__info, .adm-order .order__state { grid-area: auto; } /* 마이페이지의 자리 이름을 쓰지 않음 */
+  .adm-order .adm-act { grid-column: 1 / -1; justify-content: stretch; }
+  .adm-order .adm-act .btn { flex: 1; }
+  .adm-act:empty { display: none; }
+  .order.adm-prd { grid-template-columns: 60px minmax(0, 1fr) auto; gap: var(--s-2) var(--s-3); }
+  .adm-prd img { grid-row: 1 / 3; }
+  .adm-prd .order__info { grid-column: 2 / -1; }
+  .adm-prd .state { justify-self: start; }
+}

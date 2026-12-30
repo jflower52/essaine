@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { byId, calc, FREE_SHIP, lineKey, useDemo } from '../store/demoStore';
+import { byId, calc, canBuy, FREE_SHIP, lineKey, pickShown, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import { ProductGrid } from '../components/ProductCard';
 import Steps from '../components/Steps';
@@ -12,7 +12,7 @@ import { clamp, img, priceOf, won } from '../lib/format';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
 
-const RECOMMEND = ['trouser', 'poplin', 'cardigan', 'blouse'].map(id => byId(id)!);
+const RECOMMEND = ['trouser', 'poplin', 'cardigan', 'blouse'];
 
 export default function Cart() {
   useTitle('장바구니');
@@ -20,7 +20,8 @@ export default function Cart() {
   const navigate = useNavigate();
   const [msg, setMsg] = useState('');
   const lines = demo.cart();
-  const picked = lines.filter(l => l.on);
+  const live = lines.filter(canBuy);
+  const picked = live.filter(l => l.on);
   const s = calc(picked, { rate: demo.earnRate() });
   const empty = lines.length === 0;
   const left = FREE_SHIP - s.pay;
@@ -61,10 +62,11 @@ export default function Cart() {
               <label className="check">
                 <input
                   type="checkbox"
-                  checked={!empty && picked.length === lines.length}
-                  ref={el => { if (el) el.indeterminate = picked.length > 0 && picked.length < lines.length; }}
+                  checked={live.length > 0 && picked.length === live.length}
+                  disabled={!live.length}
+                  ref={el => { if (el) el.indeterminate = picked.length > 0 && picked.length < live.length; }}
                   onChange={e => demo.cartSetAll(e.target.checked)}
-                /> 전체 선택 <span>({picked.length}/{lines.length})</span>
+                /> 전체 선택 <span>({picked.length}/{live.length})</span>
               </label>
               <button className="btn btn--text" type="button" onClick={() => picked.length && remove(picked.map(lineKey), `선택한 상품 ${picked.length}개를 뺐습니다.`)}>선택 삭제</button>
             </div>
@@ -73,14 +75,15 @@ export default function Cart() {
               {lines.map(l => {
                 const p = byId(l.id)!;
                 const key = lineKey(l);
+                const ok = canBuy(l);
                 const setQty = (q: number) => demo.cartSet(key, { qty: clamp(q || 1, 1, 9) });
                 return (
-                  <li key={key} className={`ci${l.on ? '' : ' is-off'}`}>
-                    <label className="check ci__check"><input type="checkbox" checked={l.on} aria-label={`${p.name} 선택`} onChange={e => { demo.cartSet(key, { on: e.target.checked }); setMsg(''); }} /></label>
+                  <li key={key} className={`ci${l.on && ok ? '' : ' is-off'}`}>
+                    <label className="check ci__check"><input type="checkbox" checked={l.on && ok} disabled={!ok} aria-label={`${p.name} 선택`} onChange={e => { demo.cartSet(key, { on: e.target.checked }); setMsg(''); }} /></label>
                     <Link className="ci__img" to={to.product(p.id)}><img src={img(p.img, 240, 320)} alt={p.alt} width={120} height={160} loading="lazy" /></Link>
                     <div className="ci__info">
                       <Link className="ci__name" to={to.product(p.id)}>{p.name}</Link>
-                      <p className="ci__opt">{l.color} / {l.size}</p>
+                      <p className="ci__opt">{l.color} / {l.size}{!ok && ' · 품절되어 주문할 수 없습니다'}</p>
                       <Link className="ci__change t-link" to={to.product(p.id)}>옵션 변경</Link>
                     </div>
                     <div className="qty ci__qty">
@@ -117,7 +120,7 @@ export default function Cart() {
 
         <section className="sec sec--tight" aria-labelledby="cart-rec-title">
           <div className="sec-head"><div><h2 className="t-h2 t-ko-head" id="cart-rec-title">함께 담기 좋은 옷</h2></div></div>
-          <ProductGrid items={RECOMMEND} />
+          <ProductGrid items={pickShown(RECOMMEND)} />
         </section>
       </main>
 

@@ -1,6 +1,6 @@
 // 금액 계산 테스트: npm test
 import { describe, expect, test, vi } from 'vitest';
-import { calc, couponAmt, demo } from './demoStore';
+import { byId, calc, canReturn, couponAmt, demo } from './demoStore';
 import { safeNext } from '../lib/routes';
 import { hash, isOver14 } from '../lib/format';
 
@@ -178,6 +178,78 @@ describe('관심상품', () => {
     expect(demo.wish()).toEqual(['trench', 'cardigan', 'turtle', 'blouse']);
     demo.toggleWish('trench');
     expect(demo.isWish('trench')).toBe(false);
+  });
+});
+
+describe('관리자', () => {
+  const trenchLine = { id: 'trench', color: '베이지', size: 'M', qty: 1 };
+  const guest = (items = [trenchLine]) => ({
+    user: null, items, sum: calc(items), pay: 'bank' as const,
+    buyer: { name: '손님', phone: '010-0000-0000', mail: 'a@b.example' },
+    ship: { name: '손님', phone: '010-0000-0000', zip: '04700', a1: '서울 성동구', a2: '', memo: '' },
+  });
+
+  test('로그인하지 않으면 주문 · 상품 · 답변을 보거나 바꿀 수 없음', () => {
+    demo.reset();
+    const o = demo.state.orders.find(x => x.state === 'pay')!;
+    expect(demo.adminLogin('admin', 'wrong')).toBe(false);
+    expect(demo.allOrders()).toEqual([]);
+    expect(demo.advanceOrder(o.no, 'pay')).toBeNull();
+    expect(demo.adminCancel(o.no)).toBe(false);
+    expect(demo.saveProduct({ ...byId('trench')!, price: 1000 })).toBe(false);
+    expect(demo.saveAnswer('q3', '답변')).toBe(false);
+    expect(byId('trench')!.price).toBe(329000);
+  });
+
+  test('주문은 한 단계씩만 넘어가고, 배송 완료하면 그날부터 반품할 수 있음', () => {
+    demo.reset();
+    demo.adminLogin('admin', 'admin1234');
+    const { no } = demo.state.orders.find(x => x.state === 'pay')!;
+    expect(demo.advanceOrder(no, 'pay')).toBe('ready');
+    expect(demo.advanceOrder(no, 'pay')).toBeNull(); // 두 번 눌러도 한 단계만
+    expect(demo.advanceOrder(no, 'ready')).toBe('ship');
+    expect(demo.adminCancel(no)).toBe(false); // 발송한 뒤에는 취소 불가
+    expect(demo.advanceOrder(no, 'ship')).toBe('done');
+    expect(canReturn(demo.order(no)!)).toBe(true);
+  });
+
+  test('판매자가 취소해도 회원이 쓴 적립금을 한 번만 돌려줌', () => {
+    demo.reset();
+    demo.login('demo', 'demo1234');
+    demo.setCheckout([trenchLine], 'buy');
+    const o = demo.placeOrder({ ...guest(), user: 'demo', sum: calc([trenchLine], { point: 1000 }) })!;
+    expect(demo.user()!.points).toBe(11400);
+    demo.adminLogin('admin', 'admin1234');
+    expect(demo.adminCancel(o.no)).toBe(true);
+    expect(demo.adminCancel(o.no)).toBe(false);
+    expect(demo.user()!.points).toBe(12400);
+  });
+
+  test('품절 · 숨긴 상품은 주문할 수 없고, 처음으로 돌리면 원래 상품으로', () => {
+    demo.reset();
+    demo.adminLogin('admin', 'admin1234');
+    const trench = byId('trench')!;
+    for (const patch of [{ soldout: true }, { hidden: true }, { colors: trench.colors.slice(1) }]) {
+      demo.saveProduct({ ...trench, ...patch });
+      demo.setCheckout([trenchLine], 'buy');
+      expect(demo.placeOrder(guest())).toBeNull();
+    }
+    demo.saveProduct({ ...trench, hidden: true });
+    expect(demo.products().some(p => p.id === 'trench')).toBe(false);
+    expect(byId('trench')).toBeDefined(); // 지난 주문에는 남음
+    demo.reset();
+    expect(byId('trench')).toEqual(trench);
+    expect(demo.isAdmin()).toBe(false);
+  });
+
+  test('새 상품은 목록에 나오고 가격 계산에 쓰임', () => {
+    demo.reset();
+    demo.adminLogin('admin', 'admin1234');
+    demo.saveProduct({ ...byId('trench')!, id: 'pnew', price: 20000, sale: 15000 });
+    expect(demo.products()).toHaveLength(17);
+    expect(calc([{ id: 'pnew', qty: 1 }])).toMatchObject({ pay: 15000, ship: 3000, total: 18000 });
+    demo.reset();
+    expect(byId('pnew')).toBeUndefined();
   });
 });
 
