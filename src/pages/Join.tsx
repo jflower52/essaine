@@ -99,6 +99,7 @@ export default function Join() {
       ) : (
         <>
           <div className="perk"><b>가입 혜택</b><span>첫 구매 10% 쿠폰</span><span>구매 금액 1% 적립</span><span>1년 무료 수선</span></div>
+          <p className="t-sm t-muted">데모 사이트입니다. 다른 곳에서 쓰는 비밀번호나 실제 개인정보는 넣지 마세요. 입력한 내용은 이 브라우저에만 저장됩니다.</p>
           <form className="mform join__form" noValidate onSubmit={submit}>
             <fieldset className="terms">
               <legend className="mform__title">약관 동의</legend>

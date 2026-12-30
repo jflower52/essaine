@@ -1,6 +1,7 @@
 // 금액 계산 테스트: npm test
 import { describe, expect, test, vi } from 'vitest';
 import { calc, couponAmt, demo } from './demoStore';
+import { safeNext } from '../lib/routes';
 
 describe('calc', () => {
   test('할인가 상품: 정가·할인·적립금(1%)', () => {
@@ -127,5 +128,28 @@ describe('적립률 · 반품', () => {
     expect(demo.order(ok.no)!.state).toBe('return');
     expect(spent()).toBe(s0 - ok.sum.total);
     expect(demo.cancelOrder(ok.no)).toBe(false);
+  });
+});
+
+describe('접근 권한', () => {
+  test('남의 주문번호로는 조회 · 취소할 수 없음', () => {
+    demo.reset();
+    demo.login('demo', 'demo1234');
+    const no = demo.myOrders().find(o => o.state === 'ready')!.no;
+    expect(demo.myOrder(no)!.no).toBe(no);
+
+    demo.logout();
+    expect(demo.myOrder(no)).toBeNull();
+    expect(demo.cancelOrder(no)).toBe(false);
+
+    demo.join({ id: 'other1', pw: 'abcd1234!', name: '다른회원', phone: '010-0000-0000', mail: 'a@b.example' });
+    expect(demo.myOrder(no)).toBeNull();
+    expect(demo.cancelOrder(no)).toBe(false);
+    expect(demo.order(no)!.state).toBe('ready');
+  });
+
+  test('로그인 뒤 이동 주소는 사이트 안의 경로만', () => {
+    expect(safeNext('/order/20261230-0000123')).toBe('/order/20261230-0000123');
+    for (const bad of ['https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)', null]) expect(safeNext(bad)).toBeNull();
   });
 });

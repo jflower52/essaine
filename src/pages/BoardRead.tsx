@@ -11,6 +11,9 @@ import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
 import NotFound from './NotFound';
 
+/** 예시 비밀글의 비밀번호: 데모라 화면에 함께 안내 */
+const SEED_PW = '1234';
+
 export default function BoardRead() {
   const demo = useDemo();
   const { id } = useParams();
@@ -46,8 +49,7 @@ function Post({ p }: { p: ReadablePost }) {
   const unlock = (e: FormEvent) => {
     e.preventDefault();
     if (!/^\d{4,}$/.test(pw)) { setErr('비밀번호는 숫자 4자리 이상입니다.'); document.getElementById(`pw-${p.id}`)?.focus(); return; }
-    // 이 브라우저에서 쓴 글은 저장한 비밀번호로 확인, 예시 글은 형식만 맞으면 열림
-    if (p.kind === 'qna' && p.user && hash(pw) !== p.user.pw) {
+    if (p.kind === 'qna' && hash(pw) !== (p.user ? p.user.pw : hash(SEED_PW))) {
       setErr('비밀번호가 맞지 않습니다.');
       (document.getElementById(`pw-${p.id}`) as HTMLInputElement | null)?.select();
       return;
@@ -77,7 +79,7 @@ function Post({ p }: { p: ReadablePost }) {
       {!open && (
         <form className="lock" onSubmit={unlock}>
           <LockIcon />
-          <p>비밀글입니다. 글을 쓸 때 정한 비밀번호를 입력해 주세요.</p>
+          <p>비밀글입니다. 글을 쓸 때 정한 비밀번호를 입력해 주세요.{p.kind === 'qna' && p.seed && ` 예시 글의 비밀번호는 ${SEED_PW}입니다.`}</p>
           <div className="lock__row">
             <label className="sr-only" htmlFor={`pw-${p.id}`}>비밀번호</label>
             <input className="input" id={`pw-${p.id}`} type="password" inputMode="numeric" autoComplete="off" placeholder="비밀번호 4자리 이상" aria-describedby={`pw-${p.id}-msg`} aria-invalid={!!err} value={pw} onChange={e => setPw(e.target.value)} />

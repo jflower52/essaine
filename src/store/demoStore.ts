@@ -273,9 +273,11 @@ export const demo = {
   },
   order: (no: string | null) => S.orders.find(o => o.no === no) || null,
   myOrders: () => S.orders.filter(o => o.user && o.user === S.me),
+  /** 로그인한 회원 본인의 주문만: 주소로 받은 주문번호는 order()가 아니라 이걸로 찾음 */
+  myOrder: (no: string | null) => demo.myOrders().find(o => o.no === no) || null,
   /** 주문 취소(배송 전)나 반품 신청(배송 완료 후 7일 안): 쓴 적립금과 쿠폰을 돌려줌 */
   cancelOrder(no: string) {
-    const o = S.orders.find(x => x.no === no);
+    const o = demo.myOrder(no);
     if (!o) return false;
     const back = canReturn(o);
     if (!back && !['pay', 'ready'].includes(o.state)) return false;

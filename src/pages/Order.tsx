@@ -221,7 +221,7 @@ function OrderForm({ items }: { items: { id: string; color: string; size: string
         </div>
         <button className="btn btn--primary btn--block" type="submit">{won(sum.total)} 결제하기</button>
         <p className="field__msg mform__summary" role="alert">{summary}</p>
-        <p className="sum__note">데모 결제입니다. 카드 정보를 받지 않으며 실제로 돈이 나가지 않습니다.</p>
+        <p className="sum__note">데모 결제입니다. 카드 정보를 받지 않으며 실제로 돈이 나가지 않습니다. 실제 주소나 연락처는 넣지 마세요.</p>
       </aside>
     </form>
   );

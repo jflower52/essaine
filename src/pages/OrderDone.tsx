@@ -30,8 +30,10 @@ export default function OrderDone() {
       <main id="main" className="container cart ord">
         <div className="cart__head"><h1 className="t-h2 t-ko-head">{title}</h1><Steps cur={2} /></div>
         <div className="cart__empty ord__empty">
-          <p>{!o ? '주문 정보를 찾을 수 없습니다.' : o.user ? '로그인한 회원 본인의 주문만 볼 수 있습니다.' : '비회원 주문은 주문 조회에서 주문자 이름과 비밀번호를 확인한 뒤 볼 수 있습니다.'}</p>
-          <Link className="btn btn--primary" to={!o ? to.cart : o.user ? to.login({ next: to.orderDone(o.no) }) : to.login({ tab: 'guest' })}>{!o ? '장바구니로 가기' : o.user ? '로그인' : '비회원 주문 조회'}</Link>
+          {/* 없는 번호와 남의 주문을 같은 문구로: 번호를 바꿔 가며 주문이 있는지 알아낼 수 없게 */}
+          <p>주문을 찾을 수 없거나 볼 수 있는 권한이 없습니다. 회원 주문은 로그인한 본인만, 비회원 주문은 주문 조회에서 비밀번호를 확인한 뒤 볼 수 있습니다.</p>
+          <Link className="btn btn--primary" to={demo.state.me ? to.mypage('#orders') : to.login({ next: to.orderDone(no) })}>{demo.state.me ? '내 주문 내역' : '로그인'}</Link>
+          <Link className="btn btn--line" to={to.login({ tab: 'guest' })}>비회원 주문 조회</Link>
         </div>
       </main>
     );

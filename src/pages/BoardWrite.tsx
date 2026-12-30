@@ -45,7 +45,7 @@ export default function BoardWrite() {
   useTitle(label);
 
   // 상품 상세나 마이페이지에서 넘어오면 상품 · 주문을 미리 골라 둠
-  const fromOrder = demo.order(params.get('order'));
+  const fromOrder = demo.myOrder(params.get('order'));
   const f = useForm({ 'w-prd': byId(params.get('pid')) ? params.get('pid')! : '', 'w-title': '', 'w-body': '', 'w-pw': '' }, {
     'w-prd': v => (board === 'review' && !v ? '후기를 남길 상품을 골라 주세요.' : ''),
     'w-title': v => (v.length < 2 ? '제목을 2자 이상 입력해 주세요.' : ''),
