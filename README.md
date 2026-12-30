@@ -8,6 +8,17 @@
 > 가상 브랜드입니다. 실제 결제 · 배송은 없으며, 입력한 정보는 보는 사람의 브라우저(localStorage)에만 저장됩니다.
 > 실제 비밀번호나 개인정보는 넣지 마세요.
 
+![ESSAINE 메인 화면](docs/screenshots/home.jpg)
+
+## 화면
+| 상품 상세 | 주문서 |
+|---|---|
+| ![트렌치코트 상품 상세 화면](docs/screenshots/detail.jpg) | ![주문서 작성 화면](docs/screenshots/order.jpg) |
+| **마이페이지** | **관리자 · 주문 관리** |
+| ![마이페이지 화면](docs/screenshots/mypage.jpg) | ![관리자 주문 관리 화면](docs/screenshots/admin-orders.jpg) |
+
+![휴대폰 화면: 메인, 상품 상세, 장바구니, 마이페이지](docs/screenshots/mobile.jpg)
+
 ## 데모 계정
 | 구분 | 아이디 | 비밀번호 |
 |---|---|---|
@@ -167,6 +178,7 @@
 essaine-react/
 ├─ .github/workflows/
 │  └─ deploy.yml          main에 올리면 빌드 후 GitHub Pages에 자동 배포
+├─ docs/screenshots/      README에 넣은 화면 캡처
 ├─ public/                빌드 때 그대로 복사되는 파일
 │  └─ design-system.html  디자인 가이드 페이지 (CSS는 src/styles 원본을 씀)
 ├─ scripts/
