@@ -138,6 +138,7 @@ function OrderForm({ items }: { items: { id: string; color: string; size: string
           {!u && (
             <div className="ord-grid">
               <Field label="비회원 주문 비밀번호" req type="password" autoComplete="off" inputMode="numeric" hint="숫자 4자리 이상. 로그인 화면의 비회원 주문 조회에 씁니다." {...f.bind('o-gpw')} />
+              <p className="t-sm t-muted">이름 · 연락처 · 주소는 주문 처리와 배송에만 쓰고 이 브라우저에만 저장합니다. <Link className="t-link" to={to.post('n6')} target="_blank">개인정보처리방침(새 창)</Link></p>
             </div>
           )}
         </section>

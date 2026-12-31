@@ -12,7 +12,7 @@ import { digits, dot, formatPhone, img, maskPhone, monthsAgo, RE, toDate, won } 
 import { focusFirst, useForm } from '../lib/useForm';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
-import { cancelNote, STATE_LABEL } from '../lib/labels';
+import { cancelNote, STATE_LABEL, stateOf } from '../lib/labels';
 import MyAccount from './MyAccount';
 
 const NAV: [href: string, label: string][] = [['#orders', '주문 내역'], ['#benefit', '쿠폰 · 적립금'], ['#wish', '관심상품'], ['#addr', '배송지 관리'], ['#account', '회원 정보']];
@@ -103,12 +103,12 @@ function Orders() {
     if (demo.cancelOrder(o.no)) setMsg(`${back ? '반품을 신청했습니다.' : '주문을 취소했습니다.'} 사용한 적립금과 쿠폰은 ${o.state === 'pay' ? '돌려 드렸습니다.' : `돌려 드렸고, 데모라 실제 ${back ? '회수와 환불' : '환불'}은 없습니다.`}`);
   };
   const action = (o: Order) => {
-    if (o.state === 'ship') return <span className="t-sm t-muted">택배사 전달 완료</span>;
+    if (o.state === 'ship') return <span className="t-sm t-muted">{o.tracking ?? '택배사 전달 완료'}</span>;
     if (o.state === 'pay' || o.state === 'ready') {
       return <button className="btn btn--line btn--sm" type="button" onClick={() => cancel(o)}>주문 취소</button>;
     }
     if (o.state === 'cancel') return <span className="t-sm t-muted">{cancelNote(o)}</span>;
-    if (o.state === 'return') return <span className="t-sm t-muted">회수 접수</span>;
+    if (o.state === 'return') return <span className="t-sm t-muted">{o.returned ? '환불 완료' : '회수 접수'}</span>;
     const left = demo.toReview(o);
     return (
       <>
@@ -151,7 +151,7 @@ function Orders() {
                   <p className="t-sm t-muted">{first.color} / {first.size} · {first.qty}개</p>
                   <b>{won(o.sum.total)}</b>
                 </div>
-                <span className={`order__state is-${o.state}`}>{STATE_LABEL[o.state]}</span>
+                <span className={`order__state is-${o.state}`}>{stateOf(o)}</span>
                 <div className="order__act">{action(o)}</div>
               </div>
             </li>

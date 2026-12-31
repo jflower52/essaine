@@ -9,7 +9,7 @@ import Steps from '../components/Steps';
 import { dot, maskPhone, toDate, won } from '../lib/format';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
-import { cancelNote, PAY_LABEL, STATE_LABEL } from '../lib/labels';
+import { cancelNote, PAY_LABEL, stateOf } from '../lib/labels';
 
 const BANK = '데모은행 000-000000-00-000 · 예금주 ESSAINE';
 
@@ -50,8 +50,9 @@ export default function OrderDone() {
   const due = toDate(o.date);
   due.setDate(due.getDate() + 3);
   const rows: [string, string][] = [
-    ['주문번호', o.no], ['주문일', dot(o.date)], ['주문 상태', STATE_LABEL[o.state]], ['결제 수단', PAY_LABEL[o.pay] || o.pay],
-    ...(o.unpaid ? [['취소 사유', cancelNote(o)]] as [string, string][] : []),
+    ['주문번호', o.no], ['주문일', dot(o.date)], ['주문 상태', stateOf(o)], ['결제 수단', PAY_LABEL[o.pay] || o.pay],
+    ...(o.unpaid || o.sellerCancel ? [['취소 사유', cancelNote(o)]] as [string, string][] : []),
+    ...(o.tracking ? [['송장번호', o.tracking]] as [string, string][] : []),
     ...(o.state === 'pay' ? [['입금 계좌', BANK], ['입금자', o.depositor || o.buyer.name]] as [string, string][] : []),
     ['받는 분', `${o.ship.name} · ${maskPhone(o.ship.phone)}`],
     ['주소', `(${o.ship.zip}) ${o.ship.a1} ${o.ship.a2 || ''}`.trim()],
@@ -72,7 +73,7 @@ export default function OrderDone() {
         <p className="ord-done__lead">
           {o.state === 'pay'
             ? `${dot(due)}까지 아래 계좌로 ${won(o.sum.total)}을 입금해 주세요.`
-            : fresh ? `${o.buyer.name}님, 주문해 주셔서 감사합니다. 평일 오후 2시 전 결제는 당일 출고됩니다.` : `주문 상태: ${STATE_LABEL[o.state]}`}
+            : fresh ? `${o.buyer.name}님, 주문해 주셔서 감사합니다. 평일 오후 2시 전 결제는 당일 출고됩니다.` : `주문 상태: ${stateOf(o)}`}
         </p>
         <dl className="ord-done__info">
           {rows.map(([k, val]) => <Fragment key={k}><dt>{k}</dt><dd>{val}</dd></Fragment>)}

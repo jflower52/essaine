@@ -4,6 +4,7 @@ import { byId, calc, canReturn, couponAmt, demo } from './demoStore';
 import { safeNext } from '../lib/routes';
 import { searchProducts } from '../lib/search';
 import { pwRules } from '../components/Field';
+import { cancelNote, stateOf } from '../lib/labels';
 import { hash, isOver14, monthsAgo, ymd } from '../lib/format';
 
 describe('calc', () => {
@@ -239,7 +240,7 @@ describe('관리자', () => {
     expect(demo.adminLogin('admin', 'wrong')).toBe(false);
     expect(demo.allOrders()).toEqual([]);
     expect(demo.advanceOrder(o.no, 'pay')).toBeNull();
-    expect(demo.adminCancel(o.no)).toBe(false);
+    expect(demo.adminCancel(o.no, '고객 요청')).toBe(false);
     expect(demo.saveProduct({ ...byId('trench')!, price: 1000 })).toBe(false);
     expect(demo.saveAnswer('q3', '답변')).toBe(false);
     expect(byId('trench')!.price).toBe(329000);
@@ -251,8 +252,12 @@ describe('관리자', () => {
     const { no } = demo.state.orders.find(x => x.state === 'pay')!;
     expect(demo.advanceOrder(no, 'pay')).toBe('ready');
     expect(demo.advanceOrder(no, 'pay')).toBeNull(); // 두 번 눌러도 한 단계만
-    expect(demo.advanceOrder(no, 'ready')).toBe('ship');
-    expect(demo.adminCancel(no)).toBe(false); // 발송한 뒤에는 취소 불가
+    expect(demo.advanceOrder(no, 'ready')).toBeNull(); // 송장번호 없이는 발송 불가
+    expect(demo.shipOrder(no, 'CJ대한통운', '123')).toBe(false);
+    expect(demo.shipOrder(no, 'CJ대한통운', '1234567890')).toBe(true);
+    expect(demo.shipOrder(no, '한진택배', '1234567891')).toBe(true); // 배송 중에는 송장번호만 고침
+    expect(demo.order(no)).toMatchObject({ state: 'ship', tracking: '한진택배 1234567891' });
+    expect(demo.adminCancel(no, '고객 요청')).toBe(false); // 발송한 뒤에는 취소 불가
     expect(demo.advanceOrder(no, 'ship')).toBe('done');
     expect(canReturn(demo.order(no)!)).toBe(true);
   });
@@ -264,8 +269,9 @@ describe('관리자', () => {
     const o = demo.placeOrder({ ...guest(), user: 'demo', sum: calc([trenchLine], { point: 1000 }) })!;
     expect(demo.user()!.points).toBe(11400);
     demo.adminLogin('admin', 'admin1234');
-    expect(demo.adminCancel(o.no)).toBe(true);
-    expect(demo.adminCancel(o.no)).toBe(false);
+    expect(demo.adminCancel(o.no, '상품 품절')).toBe(true);
+    expect(demo.adminCancel(o.no, '상품 품절')).toBe(false);
+    expect(cancelNote(demo.order(o.no)!)).toMatch(/^판매자 취소\(상품 품절\)/); // 손님이 이유를 알 수 있게
     expect(demo.user()!.points).toBe(12400);
   });
 
@@ -365,12 +371,17 @@ describe('접근 권한', () => {
     demo.setCheckout(items, 'buy');
     const { no } = demo.placeOrder({ user: null, guestPw: hash('1234'), items, sum: calc(items), pay: 'card', buyer: { ...a, mail: '' }, ship: { ...a, zip: '', a1: '', a2: '', memo: '' } })!;
     demo.adminLogin('admin', 'admin1234');
-    demo.advanceOrder(no, 'ready');
+    demo.shipOrder(no, 'CJ대한통운', '1234567890');
     expect(demo.cancelOrder(no, hash('1234'))).toBe(false);
     demo.advanceOrder(no, 'ship');
     expect(demo.cancelOrder(no, hash('9999'))).toBe(false);
     expect(demo.cancelOrder(no, hash('1234'))).toBe(true);
     expect(demo.order(no)!.state).toBe('return');
+    expect(demo.finishReturn(no)).toBe(true);
+    expect(demo.finishReturn(no)).toBe(false);
+    expect(stateOf(demo.order(no)!)).toBe('반품 완료');
+    demo.adminLogout();
+    expect(demo.shipOrder(demo.state.orders.find(x => x.state === 'ready')!.no, 'CJ대한통운', '1234567890')).toBe(false);
   });
 
   test('남의 주문번호로는 조회 · 취소할 수 없음', () => {
@@ -492,8 +503,8 @@ describe('저장 · 기한 · 회원 정보', () => {
     demo.reset();
     demo.adminLogin('admin', 'admin1234');
     const [pay, ready] = (['pay', 'ready'] as const).map(s => demo.state.orders.find(o => o.state === s)!.no);
-    demo.adminCancel(pay);
-    demo.adminCancel(ready);
+    demo.adminCancel(pay, '고객 요청');
+    demo.adminCancel(ready, '고객 요청');
     expect(demo.order(pay)!.unpaid).toBe('early');
     expect(demo.order(ready)!.unpaid).toBeUndefined();
   });
@@ -515,7 +526,7 @@ describe('저장 · 기한 · 회원 정보', () => {
     const a = { name: '새회원', phone: '010-0000-0000' };
     const { no } = demo.placeOrder({ user: 'newbie', items, sum: calc(items), pay: 'card', buyer: { ...a, mail: '' }, ship: { ...a, zip: '', a1: '', a2: '', memo: '' } })!;
     demo.adminLogin('admin', 'admin1234');
-    demo.advanceOrder(no, 'ready');
+    demo.shipOrder(no, 'CJ대한통운', '1234567890');
     demo.advanceOrder(no, 'ship');
     const left = () => demo.toReview(demo.order(no)!).map(i => i.id);
     const write = (pid: string) => demo.addPost({ board: 'review', pid, title: '후기', body: '후기 내용입니다', cate: '', rating: 5, opt: '', orderNo: no, photos: [], secret: false, pw: '' });

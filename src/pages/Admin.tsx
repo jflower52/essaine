@@ -4,13 +4,13 @@ import type { FormEvent } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { readablePosts } from '../data/boardPosts';
 import type { Order, OrderState } from '../data/types';
-import { ADMIN_IDLE_MIN, ADMIN_TRIES, byId, NEXT_STATE, useDemo } from '../store/demoStore';
+import { ADMIN_IDLE_MIN, ADMIN_TRIES, byId, isTrackingNo, NEXT_STATE, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import Field from '../components/Field';
 import { LockIcon } from '../components/Icons';
 import OrderItems from '../components/OrderItems';
-import { dot, maskAddr, maskMail, maskPhone, won, ymd } from '../lib/format';
-import { cancelNote, PAY_LABEL, STATE_LABEL } from '../lib/labels';
+import { digits, dot, maskAddr, maskMail, maskPhone, won, ymd } from '../lib/format';
+import { cancelNote, PAY_LABEL, STATE_LABEL, stateOf } from '../lib/labels';
 import { to } from '../lib/routes';
 import { focusFirst, useForm } from '../lib/useForm';
 import { useTitle } from '../lib/useTitle';
@@ -18,7 +18,7 @@ import AdminProducts from './AdminProducts';
 
 const TABS = { orders: '주문 관리', products: '상품 관리', qna: '문의 답변', log: '작업 기록' } as const;
 type Tab = keyof typeof TABS;
-const NEXT_LABEL: Partial<Record<OrderState, string>> = { pay: '입금 확인', ready: '발송 처리', ship: '배송 완료 처리' };
+const NEXT_LABEL: Partial<Record<OrderState, string>> = { pay: '입금 확인', ship: '배송 완료 처리' };
 
 export default function Admin() {
   const demo = useDemo();
@@ -100,11 +100,12 @@ function AdminLogin() {
 }
 
 // =============== 주문 관리 ===============
-const FILTERS: ['all' | OrderState, string][] = [['all', '전체'], ...(Object.entries(STATE_LABEL) as [OrderState, string][])];
+const FILTERS: ['all' | OrderState, string][] = [['all', '전체'], ...(Object.entries({ ...STATE_LABEL, return: '반품' }) as [OrderState, string][])];
 
 function Orders() {
   const demo = useDemo();
   const [filter, setFilter] = useState<'all' | OrderState>('all');
+  const [form, setForm] = useState<{ no: string; kind: 'ship' | 'cancel' } | null>(null);
   const all = demo.allOrders();
   const count = (s: 'all' | OrderState) => (s === 'all' ? all.length : all.filter(o => o.state === s).length);
   const shown = all.filter(o => filter === 'all' || o.state === filter);
@@ -116,9 +117,9 @@ function Orders() {
     const next = demo.advanceOrder(o.no, o.state);
     if (next) toast(`${o.buyer.name}님 주문을 ‘${STATE_LABEL[next]}’ 상태로 바꿨습니다.`);
   };
-  const cancel = (o: Order) => {
-    if (!window.confirm(`${o.buyer.name}님의 주문을 취소할까요? 되돌릴 수 없습니다.`)) return;
-    if (demo.adminCancel(o.no)) toast(`주문을 취소했습니다.${o.state === 'pay' ? '' : ' 데모라 실제 환불은 없습니다.'}`);
+  const finish = (o: Order) => {
+    if (!window.confirm(`${o.buyer.name}님이 보낸 상품을 받았나요? 반품을 완료하면 되돌릴 수 없습니다.`)) return;
+    if (demo.finishReturn(o.no)) toast('반품을 완료했습니다. 데모라 실제 환불은 없습니다.');
   };
 
   return (
@@ -139,12 +140,17 @@ function Orders() {
                   <p className="t-sm">{first?.name ?? '상품'}{o.items.length > 1 ? ` 외 ${o.items.length - 1}건` : ''}</p>
                   <p className="t-sm t-muted">{won(o.sum.total)} · {PAY_LABEL[o.pay]}</p>
                 </div>
-                <span className={`order__state is-${o.state}`}>{STATE_LABEL[o.state]}{o.confirmed && <small> · 구매 확정</small>}</span>
+                <span className={`order__state is-${o.state}`}>{stateOf(o)}{o.confirmed && <small> · 구매 확정</small>}</span>
                 <div className="adm-act">
                   {NEXT_STATE[o.state] && <button className="btn btn--primary btn--sm" type="button" aria-label={`${o.buyer.name}님 주문 ${NEXT_LABEL[o.state]}`} onClick={() => advance(o)}>{NEXT_LABEL[o.state]}</button>}
-                  {(o.state === 'pay' || o.state === 'ready') && <button className="btn btn--line btn--sm" type="button" aria-label={`${o.buyer.name}님 주문 취소`} onClick={() => cancel(o)}>주문 취소</button>}
+                  {o.state === 'ready' && <button className="btn btn--primary btn--sm" type="button" aria-label={`${o.buyer.name}님 주문 발송 처리`} onClick={() => setForm({ no: o.no, kind: 'ship' })}>발송 처리</button>}
+                  {o.state === 'ship' && <button className="btn btn--line btn--sm" type="button" aria-label={`${o.buyer.name}님 주문 송장번호 수정`} onClick={() => setForm({ no: o.no, kind: 'ship' })}>송장 수정</button>}
+                  {o.state === 'return' && !o.returned && <button className="btn btn--primary btn--sm" type="button" aria-label={`${o.buyer.name}님 주문 반품 완료 처리`} onClick={() => finish(o)}>반품 완료 처리</button>}
+                  {(o.state === 'pay' || o.state === 'ready') && <button className="btn btn--line btn--sm" type="button" aria-label={`${o.buyer.name}님 주문 취소`} onClick={() => setForm({ no: o.no, kind: 'cancel' })}>주문 취소</button>}
                 </div>
               </div>
+              {form?.no === o.no && form.kind === 'ship' && ['ready', 'ship'].includes(o.state) && <ShipForm o={o} close={() => setForm(null)} />}
+              {form?.no === o.no && form.kind === 'cancel' && ['pay', 'ready'].includes(o.state) && <CancelForm o={o} close={() => setForm(null)} />}
               <details className="adm-more">
                 <summary>주문 상세</summary>
                 <OrderItems items={o.items} />
@@ -152,7 +158,8 @@ function Orders() {
                 <dl className="spec">
                   {o.ship.memo && <><dt>배송 메모</dt><dd>{o.ship.memo}</dd></>}
                   {o.note && <><dt>요청사항</dt><dd>{o.note}</dd></>}
-                  {o.unpaid && <><dt>취소 사유</dt><dd>{cancelNote(o)}</dd></>}
+                  {o.tracking && <><dt>송장번호</dt><dd>{o.tracking}</dd></>}
+                  {(o.unpaid || o.sellerCancel) && <><dt>취소 사유</dt><dd>{cancelNote(o)}</dd></>}
                   {o.pay === 'bank' && <><dt>입금자</dt><dd>{o.depositor}</dd></>}
                 </dl>
               </details>
@@ -162,6 +169,62 @@ function Orders() {
       </ul>
       {!shown.length && <p className="orders__empty">이 상태의 주문이 없습니다.</p>}
     </section>
+  );
+}
+
+const COURIERS = ['CJ대한통운', '우체국택배', '한진택배', '롯데택배'];
+const CANCEL_REASONS = ['상품 품절', '고객 요청', '배송할 수 없는 지역', '가격 표시 오류'];
+
+/** 발송 처리 · 송장번호 수정 */
+function ShipForm({ o, close }: { o: Order; close: () => void }) {
+  const demo = useDemo();
+  const [old, oldNo] = (o.tracking ?? '').split(' ');
+  const [courier, setCourier] = useState(old || COURIERS[0]);
+  const f = useForm({ 's-no': oldNo ?? '' }, { 's-no': v => (isTrackingNo(v) ? '' : '송장번호 숫자 10~14자리를 입력해 주세요.') });
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    const bad = f.validate();
+    if (bad.length) { focusFirst(bad); return; }
+    if (!demo.shipOrder(o.no, courier, f.values['s-no'])) return;
+    toast(o.state === 'ready' ? `${o.buyer.name}님 주문을 ‘배송 중’ 상태로 바꿨습니다.` : '송장번호를 고쳤습니다.');
+    close();
+  };
+  return (
+    <form className="mform adm-act-form" noValidate onSubmit={save} aria-label={o.state === 'ready' ? '발송 처리' : '송장번호 수정'}>
+      <div className="field">
+        <label className="field__label" htmlFor="s-courier">택배사</label>
+        <select className="select" id="s-courier" autoFocus value={courier} onChange={e => setCourier(e.target.value)}>{COURIERS.map(c => <option key={c}>{c}</option>)}</select>
+      </div>
+      <Field label="송장번호" req autoComplete="off" inputMode="numeric" placeholder="숫자 10~14자리" hint="데모라 아무 숫자나 넣어도 됩니다." {...f.bind('s-no', x => digits(x, 14))} />
+      <div className="adm-act">
+        <button className="btn btn--primary btn--sm" type="submit">{o.state === 'ready' ? '배송 중으로 바꾸기' : '저장'}</button>
+        <button className="btn btn--line btn--sm" type="button" onClick={close}>닫기</button>
+      </div>
+    </form>
+  );
+}
+
+/** 판매자가 주문 취소: 고른 이유는 손님에게도 보임 */
+function CancelForm({ o, close }: { o: Order; close: () => void }) {
+  const demo = useDemo();
+  const [reason, setReason] = useState(CANCEL_REASONS[0]);
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    if (demo.adminCancel(o.no, reason)) toast(`주문을 취소했습니다.${o.state === 'pay' ? '' : ' 데모라 실제 환불은 없습니다.'}`);
+    close();
+  };
+  return (
+    <form className="mform adm-act-form" noValidate onSubmit={save} aria-label="주문 취소">
+      <div className="field">
+        <label className="field__label" htmlFor="c-reason">취소 이유</label>
+        <select className="select" id="c-reason" autoFocus aria-describedby="c-reason-msg" value={reason} onChange={e => setReason(e.target.value)}>{CANCEL_REASONS.map(r => <option key={r}>{r}</option>)}</select>
+        <p className="field__msg" id="c-reason-msg">이유는 손님에게도 보입니다. 취소하면 되돌릴 수 없습니다.</p>
+      </div>
+      <div className="adm-act">
+        <button className="btn btn--primary btn--sm" type="submit">이 주문 취소하기</button>
+        <button className="btn btn--line btn--sm" type="button" onClick={close}>닫기</button>
+      </div>
+    </form>
   );
 }
 

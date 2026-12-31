@@ -94,6 +94,12 @@ export interface Order {
   note?: string;
   /** 입금 전에 취소됨: 직접 취소(early) · 입금 기한이 지나 자동 취소(late). 환불할 돈이 없음 */
   unpaid?: 'early' | 'late';
+  /** 판매자가 취소했을 때의 이유 */
+  sellerCancel?: string;
+  /** 택배사와 송장번호 */
+  tracking?: string;
+  /** 반품 상품을 받아 반품을 마침 */
+  returned?: boolean;
   reviewed: boolean;
   /** 구매 확정: 적립금을 받았고 반품할 수 없음 */
   confirmed?: boolean;

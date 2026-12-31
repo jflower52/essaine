@@ -22,6 +22,7 @@
 .adm-more[open] { padding-bottom: var(--s-3); }
 .adm-more .spec { margin-top: var(--s-4); }
 .adm-more .spec dd { overflow-wrap: anywhere; }
+.adm-act-form { max-width: 420px; margin: var(--s-4) 0; }
 .adm-reveal { font-size: var(--fs-xs); }
 .adm-log th:last-child, .adm-log td:last-child { width: 100%; text-align: left; white-space: normal; }
 

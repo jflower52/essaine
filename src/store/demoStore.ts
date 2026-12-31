@@ -60,8 +60,9 @@ export const canConfirm = (o: Order) => o.state === 'done' && !!o.got && !o.conf
 /** 입금 기한(주문일부터 3일)이 지난 무통장 주문인지 */
 const isOverdue = (o: Order) => o.state === 'pay' && o.date < daysFrom(-3);
 
-/** 관리자가 주문을 다음 단계로 넘기는 순서 */
-export const NEXT_STATE: Partial<Record<Order['state'], Order['state']>> = { pay: 'ready', ready: 'ship', ship: 'done' };
+/** 관리자가 주문을 다음 단계로 넘기는 순서. 배송 준비 → 배송 중은 송장번호가 필요해 shipOrder로 */
+export const NEXT_STATE: Partial<Record<Order['state'], Order['state']>> = { pay: 'ready', ship: 'done' };
+export const isTrackingNo = (no: string) => /^\d{10,14}$/.test(no);
 /** 누구나 쓰는 데모 계정: 비밀번호 변경과 탈퇴를 막아 화면의 로그인 안내가 늘 맞게 함 */
 const DEMO = { id: 'demo', pw: hash('demo1234') };
 const ADMIN = { id: 'admin', pw: hash('admin1234') };
@@ -122,7 +123,7 @@ const seed = (): DemoState => ({
   }],
   me: null,
   orders: [
-    makeOrder(4, 'ship', [{ id: 'jacket', color: '샌드', size: 'M', qty: 1 }]),
+    makeOrder(4, 'ship', [{ id: 'jacket', color: '샌드', size: 'M', qty: 1 }], { tracking: 'CJ대한통운 123412341234' }),
     makeOrder(6, 'ready', [{ id: 'poplin', color: '아이보리', size: 'S', qty: 2 }]),
     makeOrder(6, 'done', [{ id: 'poplin', color: '차콜', size: 'M', qty: 1 }], { got: daysFrom(-3) }),
     makeOrder(23, 'done', [{ id: 'cashknit', color: '아이보리', size: 'M', qty: 1 }]),
@@ -231,8 +232,8 @@ const enter = (id: string) => {
 };
 
 /** 주문을 취소 · 반품으로 바꾸고, 회원이 쓴 적립금과 쿠폰을 돌려줌 */
-const undoOrder = (o: Order, state: 'cancel' | 'return', late = false) => {
-  S.orders = S.orders.map(x => (x.no === o.no ? { ...x, state, ...(o.state === 'pay' && { unpaid: late ? 'late' as const : 'early' as const }) } : x));
+const undoOrder = (o: Order, state: 'cancel' | 'return', extra: Partial<Order> = {}) => {
+  S.orders = S.orders.map(x => (x.no === o.no ? { ...x, state, ...(o.state === 'pay' && { unpaid: 'early' as const }), ...extra } : x));
   if (o.user && o.sum.point) {
     S.users = S.users.map(u => (u.id === o.user
       ? { ...u, points: u.points + o.sum.point, pointLog: [{ d: ymd(new Date()), t: state === 'return' ? '반품으로 돌려받음' : '주문 취소로 돌려받음', v: o.sum.point }, ...u.pointLog] }
@@ -253,7 +254,7 @@ const record = (t: string) => { S.adminLog = [{ at: Date.now(), t }, ...(S.admin
 /** 날짜가 지나 바뀌는 것: 입금 기한이 지난 주문 취소, 로그인해 둔 회원의 생일 쿠폰.
     shortcut: 사이트를 열 때만 확인, 며칠씩 켜 둔 탭까지 맞춰야 하면 타이머로 */
 const catchUp = () => {
-  S.orders.filter(isOverdue).forEach(o => undoOrder(o, 'cancel', true));
+  S.orders.filter(isOverdue).forEach(o => undoOrder(o, 'cancel', { unpaid: 'late' }));
   const me = currentUser();
   if (me && withBirthday(me) !== me) {
     S.users = S.users.map(u => (u.id === S.me ? withBirthday(u) : u));
@@ -375,7 +376,7 @@ export const demo = {
     const u = currentUser();
     if (!u || u.pw !== hash(pw)) return '비밀번호가 맞지 않습니다.';
     if (u.id === DEMO.id) return '데모 계정은 탈퇴할 수 없습니다. 새로 가입한 계정으로 해 보세요.';
-    if (demo.myOrders().some(o => ['pay', 'ready', 'ship'].includes(o.state))) return '진행 중인 주문이 있어 탈퇴할 수 없습니다. 배송이 끝나거나 주문을 취소한 뒤 다시 해 주세요.';
+    if (demo.myOrders().some(o => ['pay', 'ready', 'ship'].includes(o.state) || (o.state === 'return' && !o.returned))) return '진행 중인 주문이나 반품이 있어 탈퇴할 수 없습니다. 배송이나 반품이 끝나거나 주문을 취소한 뒤 다시 해 주세요.';
     S.users = S.users.filter(x => x.id !== u.id);
     S.orders = S.orders.filter(o => o.user !== u.id);
     if (S.savedId === u.id) S.savedId = '';
@@ -535,7 +536,7 @@ export const demo = {
   },
   allOrders: () => (adminOn() ? [...S.orders].sort((a, b) => b.no.localeCompare(a.no)) : []),
   allProducts: () => (adminOn() ? products : []),
-  /** 입금 대기 → 배송 준비 → 배송 중 → 배송 완료. from: 화면에서 본 상태(그사이 바뀌었으면 넘기지 않음) */
+  /** 입금 대기 → 배송 준비, 배송 중 → 배송 완료. from: 화면에서 본 상태(그사이 바뀌었으면 넘기지 않음) */
   advanceOrder(no: string, from: Order['state']) {
     const o = S.orders.find(x => x.no === no);
     const next = NEXT_STATE[from];
@@ -545,12 +546,30 @@ export const demo = {
     commit();
     return next;
   },
-  /** 배송 전 주문을 판매자가 취소 */
-  adminCancel(no: string) {
+  /** 배송 준비 → 배송 중(송장번호 필요). 이미 배송 중이면 송장번호만 고침 */
+  shipOrder(no: string, courier: string, num: string) {
+    const o = S.orders.find(x => x.no === no);
+    if (!adminOn() || !o || !['ready', 'ship'].includes(o.state) || !isTrackingNo(num)) return false;
+    S.orders = S.orders.map(x => (x.no === no ? { ...x, state: 'ship', tracking: `${courier} ${num}` } : x));
+    record(`주문 ${no} · ${o.state === 'ready' ? '배송 준비 → 배송 중' : '송장번호 수정'}`);
+    commit();
+    return true;
+  },
+  /** 돌아온 상품을 확인하고 반품을 마침 */
+  finishReturn(no: string) {
+    const o = S.orders.find(x => x.no === no);
+    if (!adminOn() || !o || o.state !== 'return' || o.returned) return false;
+    S.orders = S.orders.map(x => (x.no === no ? { ...x, returned: true } : x));
+    record(`주문 ${no} · 반품 신청 → 반품 완료`);
+    commit();
+    return true;
+  },
+  /** 배송 전 주문을 판매자가 취소. 이유는 손님에게도 보임 */
+  adminCancel(no: string, reason: string) {
     const o = S.orders.find(x => x.no === no);
     if (!adminOn() || !o || !['pay', 'ready'].includes(o.state)) return false;
-    record(`주문 ${no} · 취소`);
-    undoOrder(o, 'cancel');
+    record(`주문 ${no} · 취소(${reason})`);
+    undoOrder(o, 'cancel', { sellerCancel: reason });
     return true;
   },
   /** 상품 등록 · 수정. 저장 공간이 모자라면(사진) 예외를 던짐 */
