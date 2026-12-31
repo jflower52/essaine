@@ -93,6 +93,12 @@ const makeOrder = (daysAgo: number, state: Order['state'], items: LineItem[], ex
   };
 };
 
+/** 데모 회원의 예시 장바구니: 로그인하면 장바구니와 주문 화면을 바로 볼 수 있게 */
+const demoCart = (): CartLine[] => [
+  { id: 'jacket', color: '샌드', size: 'M', qty: 1, on: true },
+  { id: 'shirtdress', color: '아이보리', size: 'S', qty: 1, on: true },
+];
+
 const seed = (): DemoState => ({
   v: 1,
   cart: [],
@@ -112,6 +118,7 @@ const seed = (): DemoState => ({
     ],
     addr: { name: '김소연', phone: '010-1234-5678', zip: '04700', a1: '서울 성동구 왕십리로', a2: '' },
     wish: ['trench', 'cardigan', 'turtle', 'blouse'],
+    cart: demoCart(),
   }],
   me: null,
   orders: [
@@ -148,7 +155,7 @@ const load = (): DemoState => {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null') as DemoState | null;
     if (s && s.v === 1) {
       products = mergeProducts(s.products);
-      s.users = s.users.map(u => (u.id === DEMO.id ? { ...u, pw: DEMO.pw } : u)); // 예전에 비밀번호를 바꾼 브라우저도 안내대로 로그인되게
+      s.users = s.users.map(u => (u.id === DEMO.id ? { ...u, pw: DEMO.pw, cart: u.cart ?? demoCart() } : u)); // 옛 데이터: 바꾼 비밀번호는 되돌리고 예시 장바구니를 넣음
       return s;
     }
   } catch { /* 깨진 데이터는 새로 만듦 */ }
@@ -200,8 +207,23 @@ const withBirthday = (u: User): User => {
   const until = ymd(new Date(now.getFullYear(), now.getMonth() + 1, 0));
   return { ...u, bdayYear: year, coupons: [...u.coupons, { id: `bday-${year}`, name: '생일 쿠폰', won: 5000, min: 70000, until }] };
 };
-/** 로그인 처리: 로그인 전에 담은 관심상품을 회원 것에 합침 */
+/** 로그아웃 처리: 장바구니를 회원 것으로 넣어 두고 화면에서는 비움 */
+const exit = () => {
+  if (!S.me) return;
+  S.users = S.users.map(u => (u.id === S.me ? { ...u, cart: S.cart } : u));
+  S.cart = [];
+  S.checkout = null;
+  S.me = null;
+};
+/** 두 장바구니를 합침: 같은 옵션은 한 줄로, 수량은 많은 쪽 */
+const mergeCart = (a: CartLine[], b: CartLine[]): CartLine[] => [
+  ...a.map(l => ({ ...l, qty: Math.max(l.qty, b.find(x => lineKey(x) === lineKey(l))?.qty ?? 0) })),
+  ...b.filter(l => !a.some(x => lineKey(x) === lineKey(l))),
+];
+/** 로그인 처리: 로그인 전에 담은 관심상품과 장바구니를 회원 것에 합침 */
 const enter = (id: string) => {
+  exit(); // 다른 회원으로 로그인해 있었다면 그 장바구니가 섞이지 않게
+  S.cart = mergeCart(S.cart, S.users.find(u => u.id === id)?.cart ?? []);
   S.users = S.users.map(u => (u.id === id ? withBirthday({ ...u, wish: [...new Set([...S.wish, ...(u.wish ?? [])])] }) : u));
   S.wish = [];
   S.me = id;
@@ -317,7 +339,7 @@ export const demo = {
     return u;
   },
   logout() {
-    S.me = null;
+    exit();
     commit();
   },
   setSavedId(id: string) {
@@ -357,7 +379,7 @@ export const demo = {
     S.users = S.users.filter(x => x.id !== u.id);
     S.orders = S.orders.filter(o => o.user !== u.id);
     if (S.savedId === u.id) S.savedId = '';
-    S.me = null;
+    exit();
     commit();
     return '';
   },

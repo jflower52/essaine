@@ -193,6 +193,22 @@ test('비밀번호 조건: 앞뒤나 가운데 공백은 안 됨', () => {
   expect(ok('abcd 1234')).toBe(false);
 });
 
+test('장바구니: 처음에는 비어 있고, 예시는 데모 회원에게만 보임', () => {
+  demo.reset();
+  const lines = () => demo.cart().map(c => `${c.id}/${c.qty}`);
+  expect(lines()).toEqual([]);
+  demo.cartAdd([{ id: 'jacket', color: '샌드', size: 'M', qty: 3 }, { id: 'trench', color: '베이지', size: 'M', qty: 1 }]);
+  demo.login('demo', 'demo1234');
+  expect(lines()).toEqual(['trench/1', 'jacket/3', 'shirtdress/1']); // 로그인 전에 담은 것과 합침
+  demo.cartRemove(['shirtdress|아이보리|S']);
+  demo.logout();
+  expect(lines()).toEqual([]);
+  demo.join({ id: 'cartuser', pw: 'abcd1234!', name: '새회원', phone: '010-0000-0000', mail: 'a@b.example' });
+  expect(lines()).toEqual([]);
+  demo.login('demo', 'demo1234');
+  expect(lines()).toEqual(['trench/1', 'jacket/3']); // 지운 예시는 다시 생기지 않음
+});
+
 describe('관심상품', () => {
   test('회원마다 따로이고, 로그인 전에 담은 것은 로그인한 회원에게 옮겨짐', () => {
     demo.reset();

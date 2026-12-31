@@ -66,6 +66,8 @@ export interface User {
   addr: Address | null;
   /** 관심상품: 옛 데이터에는 없음 */
   wish?: string[];
+  /** 로그아웃할 때 넣어 두는 장바구니: 로그인해 있는 동안은 DemoState.cart를 씀 */
+  cart?: CartLine[];
 }
 
 export interface Sum { list: number; disc: number; pay: number; ship: number; coupon: number; point: number; total: number; earn: number }
