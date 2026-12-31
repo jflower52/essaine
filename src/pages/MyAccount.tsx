@@ -74,8 +74,8 @@ function PwForm({ u, close }: FormProps) {
   const [err, setErr] = useState('');
   const f = useForm({ 'm-cur': '', 'm-pw': '', 'm-pw2': '' }, {
     'm-cur': v => (v ? '' : '지금 비밀번호를 입력해 주세요.'),
-    'm-pw': (v, all) => (!Object.values(pwRules(v, u.id)).every(Boolean) ? '비밀번호 조건을 모두 채워 주세요.' : v === all['m-cur'] ? '지금과 다른 비밀번호를 입력해 주세요.' : ''),
-    'm-pw2': (v, all) => (v && v === all['m-pw'] ? '' : '새 비밀번호와 똑같이 입력해 주세요.'),
+    'm-pw': (v, all) => (!Object.values(pwRules(all['m-pw'], u.id)).every(Boolean) ? '비밀번호 조건을 모두 채워 주세요.' : v === all['m-cur'] ? '지금과 다른 비밀번호를 입력해 주세요.' : ''),
+    'm-pw2': (v, all) => (v && all['m-pw2'] === all['m-pw'] ? '' : '새 비밀번호와 똑같이 입력해 주세요.'),
   });
   const save = (e: FormEvent) => {
     e.preventDefault();

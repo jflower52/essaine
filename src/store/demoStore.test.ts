@@ -2,6 +2,8 @@
 import { describe, expect, test, vi } from 'vitest';
 import { byId, calc, canReturn, couponAmt, demo } from './demoStore';
 import { safeNext } from '../lib/routes';
+import { searchProducts } from '../lib/search';
+import { pwRules } from '../components/Field';
 import { hash, isOver14, monthsAgo, ymd } from '../lib/format';
 
 describe('calc', () => {
@@ -171,6 +173,24 @@ test('n개월 전: 그 달에 없는 날짜는 말일로', () => {
   expect(ago(1, '2027-03-31')).toBe('2027-02-28');
   expect(ago(3, '2027-01-15')).toBe('2026-10-15');
   expect(ago(12, '2028-02-29')).toBe('2027-02-28');
+});
+
+test('검색: 흔히 쓰는 다른 말로도 같은 상품을 찾음', () => {
+  demo.reset();
+  const ids = (q: string) => searchProducts(demo.products(), q).map(p => p.id);
+  expect(ids('자켓')).toEqual(ids('재킷'));
+  expect(ids('가디건')).toEqual(ids('카디건'));
+  expect(ids('바지')).toEqual(ids('하의'));
+  for (const q of ['블랙', '흰색', '면', '팬츠', 'COAT', '면 셔츠']) expect(ids(q).length).toBeGreaterThan(0);
+  expect(ids('없는말')).toEqual([]);
+  expect(ids(' ')).toEqual([]);
+});
+
+test('비밀번호 조건: 앞뒤나 가운데 공백은 안 됨', () => {
+  const ok = (pw: string) => Object.values(pwRules(pw, 'user1')).every(Boolean);
+  expect(ok('abcd1234')).toBe(true);
+  expect(ok('abcd1234 ')).toBe(false);
+  expect(ok('abcd 1234')).toBe(false);
 });
 
 describe('관심상품', () => {

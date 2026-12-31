@@ -51,6 +51,7 @@ export const pwRules = (pw: string, id: string) => ({
   len: pw.length >= 8 && pw.length <= 16,
   mix: [/[a-zA-Z]/, /\d/, /[^a-zA-Z0-9]/].filter(r => r.test(pw)).length >= 2,
   same: !!pw && pw !== id,
+  space: !!pw && !/\s/.test(pw),
 });
 
 export const PwRules = ({ pw, id }: { pw: string; id: string }) => {
@@ -60,6 +61,7 @@ export const PwRules = ({ pw, id }: { pw: string; id: string }) => {
       <li className={r.len ? 'is-ok' : ''}>8~16자</li>
       <li className={r.mix ? 'is-ok' : ''}>영문·숫자·특수문자 중 2가지 이상</li>
       <li className={r.same ? 'is-ok' : ''}>아이디와 다름</li>
+      <li className={r.space ? 'is-ok' : ''}>공백 없음</li>
     </ul>
   );
 };

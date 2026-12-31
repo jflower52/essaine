@@ -87,4 +87,4 @@
 .crumb [aria-current] { color: var(--c-ink); }
 
 /* React 버전: 페이지를 불러오는 동안 자리 잡기 */
-.page-loading { min-height: 70vh; }
+.page-loading { min-height: 100vh; } /* 불러오는 동안 푸터가 보였다가 밀려나지 않게 */

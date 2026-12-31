@@ -9,12 +9,11 @@ import { ProductGrid } from '../components/ProductCard';
 import { SearchIcon } from '../components/Icons';
 import { priceOf } from '../lib/format';
 import { to } from '../lib/routes';
+import { searchProducts } from '../lib/search';
 import { useTitle } from '../lib/useTitle';
 
 const POPULAR = ['트렌치코트', '린넨', '캐시미어', '니트', '와이드', '원피스'];
 const SUGGEST = ['shirtdress', 'cashknit', 'trench', 'turtle'];
-const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
-const keysOf = (p: Product) => norm([p.name, p.cateKo, p.mat, ...p.colors.map(c => c[1]), p.newIn ? '신상품 NEW' : '', p.sale ? '세일 할인 SALE' : ''].join(' '));
 
 export default function Search() {
   const demo = useDemo();
@@ -29,8 +28,7 @@ export default function Search() {
   // 주소가 바뀌면(인기 검색어, 뒤로 가기) 입력칸과 분류를 맞춤
   useEffect(() => { setInput(term); setCate('all'); }, [term]);
 
-  const words = term.split(/\s+/).filter(Boolean).map(norm);
-  const hit = term ? demo.products().filter(p => words.every(w => keysOf(p).includes(w))) : [];
+  const hit = searchProducts(demo.products(), term);
   useTitle(!term ? '검색' : hit.length ? `‘${term}’ 검색 결과` : `‘${term}’ 검색 결과 없음`);
   // useTitle이 본문으로 포커스를 옮긴 뒤에 입력칸으로
   useEffect(() => { if (!term) inputRef.current?.focus(); }, []);

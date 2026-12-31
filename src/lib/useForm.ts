@@ -2,6 +2,7 @@
 import { useCallback, useState } from 'react';
 import type { ChangeEvent } from 'react';
 
+/** value는 앞뒤 공백을 뗀 값, all은 입력한 그대로(비밀번호처럼 공백도 따져야 하면 all을 씀) */
 export type Rule<V> = (value: string, all: V) => string;
 
 export function useForm<V extends Record<string, string>>(initial: V, rules: Partial<Record<keyof V, Rule<V>>>) {

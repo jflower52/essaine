@@ -35,8 +35,8 @@ export default function Join() {
 
   const f = useForm({ 'j-id': '', 'j-pw': '', 'j-pw2': '', 'j-name': '', 'j-phone': '', 'j-mail': '', 'j-birth': '' }, {
     'j-id': v => (!v ? '아이디를 입력해 주세요.' : !ID_RE.test(v) ? '영문 소문자와 숫자 4~16자로 입력해 주세요.' : RESERVED.includes(v) || demo.findUser(u => u.id === v) ? '이미 사용 중인 아이디입니다.' : ''),
-    'j-pw': (v, all) => (!v ? '비밀번호를 입력해 주세요.' : Object.values(pwRules(v, all['j-id'])).every(Boolean) ? '' : '비밀번호 조건을 모두 채워 주세요.'),
-    'j-pw2': (v, all) => (!v ? '비밀번호를 한 번 더 입력해 주세요.' : v !== all['j-pw'] ? '비밀번호가 일치하지 않습니다.' : ''),
+    'j-pw': (v, all) => (!v ? '비밀번호를 입력해 주세요.' : Object.values(pwRules(all['j-pw'], all['j-id'])).every(Boolean) ? '' : '비밀번호 조건을 모두 채워 주세요.'),
+    'j-pw2': (v, all) => (!v ? '비밀번호를 한 번 더 입력해 주세요.' : all['j-pw2'] !== all['j-pw'] ? '비밀번호가 일치하지 않습니다.' : ''),
     'j-name': v => (!v ? '이름을 입력해 주세요.' : RE.name.test(v) ? '' : '이름은 한글 또는 영문 2자 이상으로 입력해 주세요.'),
     'j-phone': v => (!v ? '휴대폰 번호를 입력해 주세요.' : RE.phone.test(v) ? '' : '휴대폰 번호를 정확히 입력해 주세요.'),
     'j-mail': v => (!v ? '이메일을 입력해 주세요.' : RE.mail.test(v) ? '' : '이메일 주소 형식을 확인해 주세요.'),

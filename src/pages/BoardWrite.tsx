@@ -24,7 +24,7 @@ export default function BoardWrite() {
   const [rating, setRating] = useState(5);
   const [secret, setSecret] = useState(true);
   const [photos, setPhotos] = useState<string[]>([]);
-  const [fileMsg, setFileMsg] = useState(POINT_MSG);
+  const [fileMsg, setFileMsg] = useState('');
   const [fileErr, setFileErr] = useState('');
   const [done, setDone] = useState('');
   const label = board === 'review' ? '후기 쓰기' : '문의하기';
@@ -43,7 +43,7 @@ export default function BoardWrite() {
 
   const onFiles = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files || [])];
-    setFileMsg(files.length > 3 ? '사진은 3장까지 올릴 수 있습니다. 앞의 3장만 첨부합니다.' : POINT_MSG);
+    setFileMsg(files.length > 3 ? '사진은 3장까지 올릴 수 있습니다. 앞의 3장만 첨부합니다.' : '');
     const all = await Promise.all(files.slice(0, 3).map(x => shrink(x, 320)));
     const ok = all.filter(Boolean);
     setPhotos(ok);
@@ -132,7 +132,7 @@ export default function BoardWrite() {
         <div className={`field${fileErr ? ' is-error' : ''}`}>
           <label className="field__label" htmlFor="w-file">사진 첨부 <span className="t-muted">(선택, 최대 3장)</span></label>
           <input className="wform__file" id="w-file" type="file" accept="image/*" multiple aria-describedby="w-file-msg" onChange={onFiles} />
-          <p className="field__msg" id="w-file-msg" role="status">{fileErr || fileMsg}</p>
+          <p className="field__msg" id="w-file-msg" role="status">{fileErr || fileMsg || (board === 'review' && POINT_MSG)}</p>
           <ul className="thumbs">{photos.map((src, i) => <li key={i}><img src={src} alt={`첨부 사진 ${i + 1}`} /></li>)}</ul>
         </div>
         {board === 'qna' && (
