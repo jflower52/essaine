@@ -33,7 +33,7 @@ export default function Footer() {
             <ul>
               <li><Link to={to.about}>브랜드 소개</Link></li>
               <li><Link to={to.lookbook}>룩북</Link></li>
-              <li>이용약관</li>
+              <li><Link to={to.post('n7')}>이용약관</Link></li>
               <li><Link to={to.post('n6')}><b>개인정보처리방침</b></Link></li>
             </ul>
           </div>

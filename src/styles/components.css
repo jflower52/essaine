@@ -163,7 +163,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .prd-card__wish:hover svg { transform: scale(1.12); }
 .prd-card__wish[aria-pressed="true"] svg { fill: var(--c-accent); stroke: var(--c-accent); }
 .prd-card__name { font-size: var(--fs-sm); line-height: 1.5; margin: 0; }
-.prd-card__price { display: flex; align-items: baseline; gap: var(--s-2); font-size: var(--fs-sm); font-weight: 500; }
+.prd-card__price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-2); font-size: var(--fs-sm); font-weight: 500; }
 .prd-card__price .rate { color: var(--c-accent); font-weight: 600; }
 .prd-card__price del { color: var(--c-muted); font-weight: 400; font-size: var(--fs-xs); }
 .prd-card__meta { display: flex; align-items: center; justify-content: space-between; }
@@ -205,6 +205,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .prd-grid { grid-template-columns: repeat(2, 1fr); gap: var(--s-6) var(--s-3); }
   .hd__in .logo { justify-self: center; font-size: 20px; }
   .btn { min-height: 48px; }
+}
+/* 320px 폭(작은 휴대폰 · PC에서 400% 확대): 장바구니 버튼이 화면 밖으로 밀리지 않게 */
+@media (max-width: 359px) {
+  .hd__in .logo { font-size: 17px; letter-spacing: 0.2em; padding-left: 0.2em; }
+  .hd__util { gap: 0; margin-right: -8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }

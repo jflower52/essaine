@@ -36,7 +36,7 @@ function Newsletter() {
         <input className="input" id="news-mail" type="email" placeholder="이메일 주소" autoComplete="email" aria-describedby="news-msg" aria-invalid={state === 'err'} value={mail} onChange={e => setMail(e.target.value)} />
         <button className="btn btn--primary" type="submit">구독하기</button>
         <span className="field__msg" id="news-msg" role="status" style={state === 'ok' ? { color: 'var(--c-success)' } : undefined}>
-          {state === 'ok' ? '구독 신청을 받았습니다. 데모라 실제 메일은 보내지 않습니다.' : state === 'err' ? '이메일 주소를 다시 확인해 주세요.' : '구독하면 첫 구매 10% 쿠폰을 보내 드립니다.'}
+          {state === 'ok' ? '구독 신청을 받았습니다. 데모라 실제 메일은 보내지 않습니다.' : state === 'err' ? '이메일 주소를 다시 확인해 주세요.' : '구독하면 신상품 · 할인 소식(광고)을 메일로 받는 데 동의하게 됩니다.'}
         </span>
       </form>
     </div>

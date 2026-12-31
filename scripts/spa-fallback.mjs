@@ -20,8 +20,8 @@ const page = (path, title, desc, photo, shot) => {
   html = swap(html, /(<meta property="og:title" content=")[^"]*(")/, title);
   if (desc) for (const name of ['name="description"', 'property="og:description"']) html = swap(html, new RegExp(`(<meta ${name} content=")[^"]*(")`), desc);
   if (photo) html = swap(html, /(<meta property="og:image" content=")[^"]*(")/, photo);
-  // 관리자 화면은 검색 결과에 나오지 않게
-  if (path.startsWith('admin')) html = html.replace('</head>', '<meta name="robots" content="noindex">\n</head>');
+  // 관리자 · 회원 · 주문 화면은 검색 결과에 나오지 않게
+  if (NOINDEX.test(path)) html = html.replace('</head>', '<meta name="robots" content="noindex">\n</head>');
   // 상품 큰 사진은 스크립트를 기다리지 않고 바로 받기 시작
   if (shot) html = html.replace('</head>', () => `<link rel="preload" as="image" fetchpriority="high" imagesizes="${SHOT_SIZES}" imagesrcset="${esc(shotSet(shot))}">\n</head>`);
   mkdirSync(dirname(`dist/${path}`), { recursive: true });
@@ -29,6 +29,7 @@ const page = (path, title, desc, photo, shot) => {
 };
 const share = (id, crop = '&crop=faces') => img(id, 1200, 630) + crop;
 
+const NOINDEX = /^(admin|cart|order|login|join|find-|mypage|search|board\/write)/;
 const PAGES = {
   products: ['전체 상품', '재킷과 코트부터 니트, 셔츠, 원피스, 하의까지 ESSAINE의 모든 상품을 만나 보세요.'],
   about: ['브랜드 소개', '', share('1618244965061-1d27b208d6e8')],

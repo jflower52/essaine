@@ -41,7 +41,7 @@
 .ord-done__lead { color: var(--c-muted); }
 .ord-done__info { display: grid; grid-template-columns: 120px 1fr; gap: var(--s-3) var(--s-4); margin: 0; padding: var(--s-5); background: var(--c-paper); border: 1px solid var(--c-line); font-size: var(--fs-sm); }
 .ord-done__info dt { color: var(--c-muted); }
-.ord-done__info dd { margin: 0; }
+.ord-done__info dd { margin: 0; overflow-wrap: anywhere; } /* 띄어쓰기 없는 긴 요청사항도 화면 안에 */
 .ord-done__info .is-total { font-size: var(--fs-md); font-weight: 600; }
 .ord-done__cta { display: flex; justify-content: center; gap: var(--s-3); flex-wrap: wrap; }
 
