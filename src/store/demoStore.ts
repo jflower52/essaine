@@ -138,7 +138,8 @@ const seed = (): DemoState => ({
   me: null,
   orders: [
     makeOrder(4, 'ship', [{ id: 'jacket', color: '샌드', size: 'M', qty: 1 }], { tracking: 'CJ대한통운 123412341234' }),
-    makeOrder(6, 'ready', [{ id: 'poplin', color: '아이보리', size: 'S', qty: 2 }]),
+    // 주문번호가 겹치지 않게 날짜를 모두 다르게 둠
+    makeOrder(5, 'ready', [{ id: 'poplin', color: '아이보리', size: 'S', qty: 2 }]),
     makeOrder(6, 'done', [{ id: 'poplin', color: '차콜', size: 'M', qty: 1 }], { got: daysFrom(-3) }),
     makeOrder(23, 'done', [{ id: 'cashknit', color: '아이보리', size: 'M', qty: 1 }]),
     makeOrder(73, 'done', [{ id: 'trouser', color: '아이보리', size: 'M', qty: 1 }]),
@@ -362,9 +363,9 @@ export const demo = {
     S.savedId = id;
     commit();
   },
-  join(data: { id: string; pw: string; name: string; phone: string; mail: string; birth?: string }) {
+  join(data: { id: string; pw: string; name: string; phone: string; mail: string; birth?: string; mkt?: string }) {
     const u: User = {
-      id: data.id, pw: hash(data.pw), name: data.name, phone: data.phone, mail: data.mail, birth: data.birth || '', joined: ymd(new Date()),
+      id: data.id, pw: hash(data.pw), name: data.name, phone: data.phone, mail: data.mail, birth: data.birth || '', mkt: data.mkt || '', joined: ymd(new Date()),
       points: 0, pointLog: [],
       coupons: [{ id: 'new10', name: '신규 회원 첫 구매 쿠폰', rate: 10, max: 30000, min: 0, until: daysFrom(30) }],
       addr: null,

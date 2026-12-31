@@ -541,6 +541,22 @@ describe('저장 · 기한 · 회원 정보', () => {
     vi.useRealTimers();
   });
 
+  test('쇼핑 정보 수신: 가입 때 동의한 날을 저장하고 거부하면 지워짐', () => {
+    const base = { pw: 'abcd1234!', name: '새회원', phone: '010-0000-0000', mail: 'a@b.cc' };
+    expect(demo.join({ ...base, id: 'mkt0' }).mkt).toBe('');
+    demo.join({ ...base, id: 'mkt1', mkt: '2026-12-31' });
+    expect(demo.user()!.mkt).toBe('2026-12-31');
+    demo.updateUser({ mkt: '' });
+    expect(demo.user()!.mkt).toBe('');
+    demo.reset();
+  });
+
+  test('예시 주문은 날짜가 모두 달라 주문번호가 겹치지 않음', () => {
+    demo.reset();
+    const dates = demo.state.orders.map(o => o.date);
+    expect(new Set(dates).size).toBe(dates.length);
+  });
+
   test('여러 상품을 산 주문: 상품마다 후기를 쓰고, 적립은 한 번, 숨긴 상품은 뺌', () => {
     join();
     const items = [jacket, { ...jacket, id: 'trench', color: '베이지' }];

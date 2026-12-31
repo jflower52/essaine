@@ -4,7 +4,7 @@ import type { FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useDemo } from '../store/demoStore';
 import Field, { pwRules, PwRules } from '../components/Field';
-import { birthError, formatBirth, formatPhone, RE } from '../lib/format';
+import { birthError, formatBirth, formatPhone, RE, ymd } from '../lib/format';
 import { focusFirst, useForm } from '../lib/useForm';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
@@ -13,7 +13,7 @@ const TERMS: [id: string, label: string, req: boolean, desc: string][] = [
   ['t-use', '[필수] 이용약관 동의', true, '쇼핑몰 이용 조건, 주문·결제·배송·반품에 관한 회사와 회원의 권리와 의무를 정합니다. 전체 내용은 화면 맨 아래 ‘이용약관’에서 볼 수 있습니다.'],
   ['t-privacy', '[필수] 개인정보 수집·이용 동의', true, '수집 항목: 아이디, 비밀번호, 이름, 휴대폰 번호, 이메일, 생년월일(선택), 주문할 때 받는 분 이름 · 연락처 · 주소 · 목적: 회원 관리, 주문·배송 · 보관: 탈퇴 시까지 · 동의하지 않을 수 있지만, 그러면 회원으로 가입할 수 없습니다(비회원 주문은 가능)'],
   ['t-age', '[필수] 만 14세 이상입니다', true, ''],
-  ['t-mkt', '[선택] 쇼핑 정보 수신 동의 (문자·이메일)', false, '신상품과 할인 소식(광고)을 보내 드립니다. 동의하지 않아도 가입할 수 있습니다.'],
+  ['t-mkt', '[선택] 쇼핑 정보 수신 동의 (문자·이메일)', false, '신상품과 할인 소식(광고)을 보내 드립니다. 동의하지 않아도 가입할 수 있고, 마이페이지 회원 정보에서 언제든 바꿀 수 있습니다.'],
 ];
 const ID_RE = /^[a-z0-9]{4,16}$/;
 const RESERVED = ['essaine', 'admin', 'test'];
@@ -69,7 +69,7 @@ export default function Join() {
     if (!reqOk) { allRef.current?.focus(); return; }
     if (bad.length) { focusFirst(bad); return; }
     const t = (k: keyof typeof v) => v[k].trim();
-    demo.join({ id: t('j-id'), pw: v['j-pw'], name: t('j-name'), phone: t('j-phone'), mail: t('j-mail'), birth: t('j-birth') });
+    demo.join({ id: t('j-id'), pw: v['j-pw'], name: t('j-name'), phone: t('j-phone'), mail: t('j-mail'), birth: t('j-birth'), mkt: terms['t-mkt'] ? ymd(new Date()) : '' });
     setJoined(t('j-name'));
   };
 

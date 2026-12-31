@@ -116,7 +116,7 @@
 
 /* 마이페이지 배송지 수정 */
 .addr-form { margin-top: var(--s-4); padding: var(--s-5); background: var(--c-paper); border: 1px solid var(--c-line); }
-.addr-form__grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); }
+.addr-form__grid { align-items: start; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); }
 .addr-form__act { display: flex; justify-content: flex-end; gap: var(--s-2); }
 @media (max-width: 767px) {
   .demo-acc { flex-wrap: wrap; }

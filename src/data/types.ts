@@ -57,6 +57,8 @@ export interface User {
   phone: string;
   mail: string;
   birth?: string;
+  /** 쇼핑 정보(광고) 수신에 동의한 날. 동의하지 않았으면 빈 값 */
+  mkt?: string;
   /** 생일 쿠폰을 마지막으로 받은 해 */
   bdayYear?: string;
   joined: string;

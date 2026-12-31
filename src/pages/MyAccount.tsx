@@ -5,7 +5,7 @@ import type { User } from '../data/types';
 import { useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import Field, { pwRules, PwRules } from '../components/Field';
-import { birthError, formatBirth, formatPhone, maskPhone, RE } from '../lib/format';
+import { birthError, dot, formatBirth, formatPhone, maskPhone, RE, ymd } from '../lib/format';
 import { focusFirst, useForm } from '../lib/useForm';
 
 const MODES = { info: '정보 수정', pw: '비밀번호 변경', leave: '회원 탈퇴' } as const;
@@ -26,6 +26,7 @@ export default function MyAccount({ u }: { u: User }) {
         <div>
           <p><b>{u.name}</b> <span className="t-sm t-muted">{u.id}</span></p>
           <p className="t-sm t-muted">{maskPhone(u.phone)} · {u.mail}</p>
+          <p className="t-sm t-muted">쇼핑 정보 수신: {u.mkt ? `동의함 (${dot(u.mkt)})` : '동의 안 함'}</p>
         </div>
         <div className="acct__act">
           {(Object.keys(MODES) as Mode[]).map(m => <button key={m} className="btn btn--text" type="button" id={`acct-${m}`} aria-expanded={mode === m} onClick={() => setMode(m)}>{MODES[m]}</button>)}
@@ -42,6 +43,7 @@ const Actions = ({ close, label }: { close: () => void; label: string }) => (
 
 function InfoForm({ u, close }: FormProps) {
   const demo = useDemo();
+  const [mkt, setMkt] = useState(!!u.mkt);
   const f = useForm({ 'm-name': u.name, 'm-phone': u.phone, 'm-mail': u.mail, 'm-birth': u.birth ?? '' }, {
     'm-name': v => (RE.name.test(v) ? '' : '이름은 한글 또는 영문 2자 이상으로 입력해 주세요.'),
     'm-phone': v => (RE.phone.test(v) ? '' : '휴대폰 번호를 정확히 입력해 주세요.'),
@@ -52,9 +54,10 @@ function InfoForm({ u, close }: FormProps) {
     e.preventDefault();
     const bad = f.validate();
     if (bad.length) { focusFirst(bad); return; }
-    demo.updateUser({ name: f.values['m-name'].trim(), phone: f.values['m-phone'], mail: f.values['m-mail'].trim(), birth: f.values['m-birth'] });
+    demo.updateUser({ name: f.values['m-name'].trim(), phone: f.values['m-phone'], mail: f.values['m-mail'].trim(), birth: f.values['m-birth'], mkt: mkt ? u.mkt || ymd(new Date()) : '' });
     close();
-    toast('회원 정보를 저장했습니다.');
+    // 수신 동의를 바꾸면 처리한 날짜와 결과를 알림
+    toast(`회원 정보를 저장했습니다.${mkt === !!u.mkt ? '' : ` ${dot(new Date())} 쇼핑 정보 수신 ${mkt ? '동의' : '거부'}를 처리했습니다.`}`);
   };
   return (
     <form className="mform addr-form" noValidate onSubmit={save} aria-label={MODES.info}>
@@ -64,6 +67,7 @@ function InfoForm({ u, close }: FormProps) {
         <Field label="이메일" req type="email" autoComplete="email" {...f.bind('m-mail')} />
         <Field label="생년월일 (선택)" autoComplete="bday" placeholder="YYYY-MM-DD" hint="생일 달에 5,000원 쿠폰을 드립니다." inputMode="numeric" {...f.bind('m-birth', formatBirth)} />
       </div>
+      <label className="check"><input type="checkbox" id="m-mkt" checked={mkt} onChange={e => setMkt(e.target.checked)} /> 쇼핑 정보(광고) 수신 동의 (문자·이메일)</label>
       <Actions close={close} label="저장" />
     </form>
   );

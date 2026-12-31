@@ -9,7 +9,7 @@ import { toast } from '../store/toast';
 import Field from '../components/Field';
 import { LockIcon } from '../components/Icons';
 import OrderItems from '../components/OrderItems';
-import { digits, dot, maskAddr, maskMail, maskPhone, won, ymd } from '../lib/format';
+import { daysFrom, digits, dot, maskAddr, maskMail, maskPhone, won } from '../lib/format';
 import { cancelNote, PAY_LABEL, STATE_LABEL, stateOf } from '../lib/labels';
 import { to } from '../lib/routes';
 import { focusFirst, useForm } from '../lib/useForm';
@@ -109,8 +109,8 @@ function Orders() {
   const all = demo.allOrders();
   const count = (s: 'all' | OrderState) => (s === 'all' ? all.length : all.filter(o => o.state === s).length);
   const shown = all.filter(o => filter === 'all' || o.state === filter);
-  const month = ymd(new Date()).slice(0, 7);
-  const sales = all.filter(o => o.date.startsWith(month) && !['pay', 'cancel', 'return'].includes(o.state)).reduce((s, o) => s + o.sum.total, 0);
+  const since = daysFrom(-29); // 오늘까지 30일
+  const sales = all.filter(o => o.date >= since && !['pay', 'cancel', 'return'].includes(o.state)).reduce((s, o) => s + o.sum.total, 0);
 
   const advance = (o: Order) => {
     if (!window.confirm(`${o.buyer.name}님 주문을 ${NEXT_LABEL[o.state]}할까요? 되돌릴 수 없습니다.`)) return;
@@ -124,7 +124,7 @@ function Orders() {
 
   return (
     <section className="my-sec" aria-label="주문 목록">
-      <p className="adm-sum">이번 달 매출 <b>{won(sales)}</b> <span className="t-sm t-muted">입금 대기 · 취소 · 반품 제외</span></p>
+      <p className="adm-sum">최근 30일 매출 <b>{won(sales)}</b> <span className="t-sm t-muted">입금 대기 · 취소 · 반품 제외</span></p>
       <div className="bd-cates" role="group" aria-label="주문 상태">
         {FILTERS.map(([k, t]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{t} {count(k)}</button>)}
       </div>
