@@ -242,6 +242,54 @@ describe('관리자', () => {
     expect(demo.isAdmin()).toBe(false);
   });
 
+  test('15분 동안 쓰지 않으면 로그아웃되고, 쓰는 동안은 이어짐', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2027, 0, 5, 12, 0));
+    demo.reset();
+    demo.adminLogin('admin', 'admin1234');
+    vi.setSystemTime(new Date(2027, 0, 5, 12, 14));
+    demo.adminTouch();
+    vi.setSystemTime(new Date(2027, 0, 5, 12, 28));
+    expect(demo.isAdmin()).toBe(true);
+    vi.setSystemTime(new Date(2027, 0, 5, 12, 29));
+    demo.adminTouch(); // 지난 뒤에는 되살리지 않음
+    expect(demo.isAdmin()).toBe(false);
+    expect(demo.adminExpired()).toBe(true);
+    expect(demo.allOrders()).toEqual([]);
+    expect(demo.saveAnswer('q3', '답변')).toBe(false);
+    vi.useRealTimers();
+  });
+
+  test('다섯 번 잇달아 틀리면 1분 동안 맞는 비밀번호도 막음', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2027, 0, 5, 12, 0));
+    demo.reset();
+    for (let i = 0; i < 5; i++) demo.adminLogin('admin', 'wrong');
+    expect(demo.adminLocked()).toBe(true);
+    expect(demo.adminLogin('admin', 'admin1234')).toBe(false);
+    vi.setSystemTime(new Date(2027, 0, 5, 12, 1));
+    expect(demo.adminLogin('admin', 'wrong')).toBe(false);
+    expect(demo.adminLocked()).toBe(false); // 막힌 시간이 지나면 다시 셈
+    expect(demo.adminLogin('admin', 'admin1234')).toBe(true);
+    vi.useRealTimers();
+  });
+
+  test('작업은 기록에 남고, 기록에 이름 · 연락처는 없으며, 로그인해야 볼 수 있음', () => {
+    demo.reset();
+    demo.adminLogin('admin', 'admin1234');
+    const o = demo.allOrders().find(x => x.state === 'pay')!;
+    demo.advanceOrder(o.no, 'pay');
+    expect(demo.adminReveal(o.no)).toBe(true);
+    demo.saveProduct({ ...byId('trench')!, price: 300000 });
+    const log = demo.adminLog().map(l => l.t);
+    expect(log).toEqual([expect.stringContaining('329,000원 → 300,000원'), `개인정보 보기 · 주문 ${o.no}`, `주문 ${o.no} · 입금 대기 → 배송 준비`, '로그인']);
+    expect(log.join()).not.toMatch(new RegExp(`${o.buyer.name}|${o.buyer.phone}`));
+    demo.adminLogout();
+    expect(demo.adminLog()).toEqual([]);
+    expect(demo.adminReveal(o.no)).toBe(false);
+    demo.reset();
+  });
+
   test('새 상품은 목록에 나오고 가격 계산에 쓰임', () => {
     demo.reset();
     demo.adminLogin('admin', 'admin1234');

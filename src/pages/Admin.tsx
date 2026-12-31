@@ -1,22 +1,22 @@
-// 관리자 화면 (/admin): 로그인 · 주문 처리 · 상품 관리 · 문의 답변
-import { useState } from 'react';
+// 관리자 화면 (/admin): 로그인 · 주문 처리 · 상품 관리 · 문의 답변 · 작업 기록
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { readablePosts } from '../data/boardPosts';
 import type { Order, OrderState } from '../data/types';
-import { byId, NEXT_STATE, useDemo } from '../store/demoStore';
+import { ADMIN_IDLE_MIN, ADMIN_TRIES, byId, NEXT_STATE, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import Field from '../components/Field';
 import { LockIcon } from '../components/Icons';
 import OrderItems from '../components/OrderItems';
-import { dot, won, ymd } from '../lib/format';
+import { dot, maskAddr, maskMail, maskPhone, won, ymd } from '../lib/format';
 import { cancelNote, PAY_LABEL, STATE_LABEL } from '../lib/labels';
 import { to } from '../lib/routes';
 import { focusFirst, useForm } from '../lib/useForm';
 import { useTitle } from '../lib/useTitle';
 import AdminProducts from './AdminProducts';
 
-const TABS = { orders: '주문 관리', products: '상품 관리', qna: '문의 답변' } as const;
+const TABS = { orders: '주문 관리', products: '상품 관리', qna: '문의 답변', log: '작업 기록' } as const;
 type Tab = keyof typeof TABS;
 const NEXT_LABEL: Partial<Record<OrderState, string>> = { pay: '입금 확인', ready: '발송 처리', ship: '배송 완료 처리' };
 
@@ -24,6 +24,16 @@ export default function Admin() {
   const demo = useDemo();
   const { tab = 'orders' } = useParams();
   const known = Object.hasOwn(TABS, tab);
+  // 쓰는 동안은 로그인을 이어 가고, 오래 쓰지 않으면 화면을 로그인으로 바꿈
+  const [, setOn] = useState(true);
+  useEffect(() => {
+    const check = () => setOn(demo.isAdmin());
+    const used = () => { demo.adminTouch(); check(); };
+    const t = setInterval(check, 10_000);
+    document.addEventListener('pointerdown', used);
+    document.addEventListener('keydown', used);
+    return () => { clearInterval(t); document.removeEventListener('pointerdown', used); document.removeEventListener('keydown', used); };
+  }, [demo]);
   useTitle(known ? `${TABS[tab as Tab]} · 관리자` : '관리자');
   if (!known) return <Navigate to={to.admin()} replace />;
   const isAdmin = demo.isAdmin();
@@ -48,7 +58,7 @@ export default function Admin() {
           </nav>
           <div className="my__body">
             <h1 className="t-h2 t-ko-head">{TABS[tab as Tab]}</h1>
-            {tab === 'orders' ? <Orders /> : tab === 'products' ? <AdminProducts /> : <Questions />}
+            {tab === 'orders' ? <Orders /> : tab === 'products' ? <AdminProducts /> : tab === 'qna' ? <Questions /> : <Log />}
           </div>
         </main>
       ) : <AdminLogin />}
@@ -68,11 +78,12 @@ function AdminLogin() {
     e.preventDefault();
     const bad = f.validate();
     if (bad.length) { focusFirst(bad); return; }
-    if (!demo.adminLogin(f.values['a-id'].trim(), f.values['a-pw'])) setErr('아이디 또는 비밀번호가 맞지 않습니다.');
+    if (!demo.adminLogin(f.values['a-id'].trim(), f.values['a-pw'])) setErr(demo.adminLocked() ? `${ADMIN_TRIES}번 잇달아 틀려 1분 동안 로그인할 수 없습니다. 잠시 뒤 다시 해 주세요.` : '아이디 또는 비밀번호가 맞지 않습니다.');
   };
   return (
     <main id="main" className="member__body adm-login">
       <h1 className="t-h2 t-ko-head">관리자 로그인</h1>
+      {demo.adminExpired() && <p className="t-sm" role="alert">{ADMIN_IDLE_MIN}분 동안 쓰지 않아 자동으로 로그아웃했습니다. 다시 로그인해 주세요.</p>}
       <div className="demo-acc">
         <p><b>데모 관리자 계정</b><span>아이디 admin · 비밀번호 admin1234</span></p>
         <button className="btn btn--line btn--sm" type="button" onClick={() => { f.setValues({ 'a-id': 'admin', 'a-pw': 'admin1234' }); document.getElementById('a-pw')?.focus(); }}>계정 넣기</button>
@@ -101,6 +112,7 @@ function Orders() {
   const sales = all.filter(o => o.date.startsWith(month) && !['pay', 'cancel', 'return'].includes(o.state)).reduce((s, o) => s + o.sum.total, 0);
 
   const advance = (o: Order) => {
+    if (!window.confirm(`${o.buyer.name}님 주문을 ${NEXT_LABEL[o.state]}할까요? 되돌릴 수 없습니다.`)) return;
     const next = demo.advanceOrder(o.no, o.state);
     if (next) toast(`${o.buyer.name}님 주문을 ‘${STATE_LABEL[next]}’ 상태로 바꿨습니다.`);
   };
@@ -136,10 +148,8 @@ function Orders() {
               <details className="adm-more">
                 <summary>주문 상세</summary>
                 <OrderItems items={o.items} />
+                <Contact o={o} />
                 <dl className="spec">
-                  <dt>주문자</dt><dd>{o.buyer.name} · {o.buyer.phone} · {o.buyer.mail}</dd>
-                  <dt>받는 분</dt><dd>{o.ship.name} · {o.ship.phone}</dd>
-                  <dt>주소</dt><dd>({o.ship.zip}) {o.ship.a1} {o.ship.a2}</dd>
                   {o.ship.memo && <><dt>배송 메모</dt><dd>{o.ship.memo}</dd></>}
                   {o.note && <><dt>요청사항</dt><dd>{o.note}</dd></>}
                   {o.unpaid && <><dt>취소 사유</dt><dd>{cancelNote(o)}</dd></>}
@@ -151,6 +161,39 @@ function Orders() {
         })}
       </ul>
       {!shown.length && <p className="orders__empty">이 상태의 주문이 없습니다.</p>}
+    </section>
+  );
+}
+
+/** 연락처 · 주소: 가려 두고, 필요할 때만 펼쳐 봄(작업 기록에 남음) */
+function Contact({ o }: { o: Order }) {
+  const demo = useDemo();
+  const [open, setOpen] = useState(false);
+  const { buyer: b, ship: s } = o;
+  return (
+    <>
+      <dl className="spec">
+        <dt>주문자</dt><dd>{b.name} · {open ? b.phone : maskPhone(b.phone)} · {open ? b.mail : maskMail(b.mail)}</dd>
+        <dt>받는 분</dt><dd>{s.name} · {open ? s.phone : maskPhone(s.phone)}</dd>
+        <dt>주소</dt><dd>{open ? `(${s.zip}) ${s.a1} ${s.a2}` : maskAddr(s.a1)}</dd>
+      </dl>
+      <button className="btn btn--text adm-reveal" type="button" aria-expanded={open} onClick={() => setOpen(!open && demo.adminReveal(o.no))}>{open ? '연락처 · 주소 가리기' : '연락처 · 주소 보기'}</button>
+    </>
+  );
+}
+
+// =============== 작업 기록 ===============
+function Log() {
+  const list = useDemo().adminLog();
+  return (
+    <section className="my-sec" aria-label="작업 기록 목록">
+      <p className="t-sm t-muted">로그인, 주문 처리, 상품 저장, 답변, 개인정보 보기를 최근 200건까지 이 브라우저에 남깁니다.</p>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="작업 기록 표">
+        <table className="point-table adm-log">
+          <thead><tr><th scope="col">시각</th><th scope="col">한 일</th></tr></thead>
+          <tbody>{list.map((l, i) => <tr key={list.length - i}><td>{dot(new Date(l.at))} {new Date(l.at).toTimeString().slice(0, 5)}</td><td>{l.t}</td></tr>)}</tbody>
+        </table>
+      </div>
     </section>
   );
 }

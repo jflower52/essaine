@@ -41,6 +41,9 @@ export const hash = (s: string) => {
 
 export const maskPhone = (p: string) => (p || '').replace(/^(\d{3})-(\d{3,4})-(\d{4})$/, '$1-****-$3');
 export const maskId = (id: string) => (id.length <= 2 ? id + '***' : id.slice(0, 2) + '***');
+export const maskMail = (m: string) => m.replace(/^[^@]+/, maskId);
+/** 시 · 구까지만: 서울 성동구 왕십리로 → 서울 성동구 *** */
+export const maskAddr = (a: string) => `${a.split(' ').slice(0, 2).join(' ')} ***`;
 
 /** 휴대폰 번호 자동 하이픈: 01012345678 → 010-1234-5678 */
 export const formatPhone = (v: string) => {

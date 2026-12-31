@@ -22,6 +22,8 @@
 .adm-more[open] { padding-bottom: var(--s-3); }
 .adm-more .spec { margin-top: var(--s-4); }
 .adm-more .spec dd { overflow-wrap: anywhere; }
+.adm-reveal { font-size: var(--fs-xs); }
+.adm-log th:last-child, .adm-log td:last-child { width: 100%; text-align: left; white-space: normal; }
 
 .order.adm-prd { grid-template-columns: 60px minmax(0, 1fr) auto auto; align-items: center; padding: var(--s-4) 0; }
 .adm-prd img { width: 60px; height: 80px; object-fit: cover; background: var(--c-surface); }

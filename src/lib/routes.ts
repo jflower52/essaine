@@ -27,7 +27,7 @@ export const to = {
   about: '/about',
   search: (q?: string) => (q ? `/search?q=${encodeURIComponent(q)}` : '/search'),
   lookbook: '/lookbook',
-  admin: (tab?: 'products' | 'qna') => (tab ? `/admin/${tab}` : '/admin'),
+  admin: (tab?: 'products' | 'qna' | 'log') => (tab ? `/admin/${tab}` : '/admin'),
 };
 
 /** 로그인 뒤 돌아갈 주소로 써도 되는 값인지 (같은 사이트 안의 경로와 #구역만) */

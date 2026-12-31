@@ -9,7 +9,8 @@ import { isSizeOut, PRODUCTS } from '../data/products';
 import type {
   CartLine, Checkout, Coupon, DemoState, LineItem, Order, Product, Sum, User, UserPost,
 } from '../data/types';
-import { daysFrom, hash, maskId, priceOf, ymd } from '../lib/format';
+import { STATE_LABEL } from '../lib/labels';
+import { daysFrom, hash, maskId, priceOf, won, ymd } from '../lib/format';
 
 const KEY = 'essaine-demo-v1';
 export const FREE_SHIP = 50000;
@@ -64,6 +65,10 @@ export const NEXT_STATE: Partial<Record<Order['state'], Order['state']>> = { pay
 /** 누구나 쓰는 데모 계정: 비밀번호 변경과 탈퇴를 막아 화면의 로그인 안내가 늘 맞게 함 */
 const DEMO = { id: 'demo', pw: hash('demo1234') };
 const ADMIN = { id: 'admin', pw: hash('admin1234') };
+/** 관리자 화면을 이만큼 쓰지 않으면 자동 로그아웃 */
+export const ADMIN_IDLE_MIN = 15;
+/** 관리자 로그인을 이만큼 잇달아 틀리면 1분 동안 막음 */
+export const ADMIN_TRIES = 5;
 
 /** 쿠폰 할인액: 정률은 10원 단위 내림 후 최대 금액까지, 정액은 그대로 */
 export const couponAmt = (c: Coupon | undefined, pay: number) =>
@@ -220,6 +225,11 @@ const undoOrder = (o: Order, state: 'cancel' | 'return', late = false) => {
   }
   commit();
 };
+
+const adminOn = () => !!S.admin && Date.now() - S.admin < ADMIN_IDLE_MIN * 60_000;
+const adminLocked = () => (S.adminFail?.n ?? 0) >= ADMIN_TRIES && Date.now() - S.adminFail!.at < 60_000;
+/** shortcut: 최근 200건만 이 브라우저에 남김, 실제 서비스는 고칠 수 없는 서버 기록으로 */
+const record = (t: string) => { S.adminLog = [{ at: Date.now(), t }, ...(S.adminLog ?? [])].slice(0, 200); };
 
 /** 날짜가 지나 바뀌는 것: 입금 기한이 지난 주문 취소, 로그인해 둔 회원의 생일 쿠폰.
     shortcut: 사이트를 열 때만 확인, 며칠씩 켜 둔 탭까지 맞춰야 하면 타이머로 */
@@ -471,38 +481,63 @@ export const demo = {
   answers: () => S.answers ?? {},
 
   // ---- 관리자: 모두 관리자 로그인을 확인. 데모라 브라우저 안의 검사일 뿐, 실제 서비스는 서버에서 확인해야 함 ----
-  isAdmin: () => !!S.admin,
+  isAdmin: adminOn,
+  /** 오래 쓰지 않아 로그아웃된 상태인지 */
+  adminExpired: () => !!S.admin && !adminOn(),
+  adminLocked,
   adminLogin(id: string, pw: string) {
-    if (id !== ADMIN.id || hash(pw) !== ADMIN.pw) return false;
-    S.admin = true;
+    if (adminLocked()) return false;
+    const ok = id === ADMIN.id && hash(pw) === ADMIN.pw;
+    const n = S.adminFail?.n ?? 0;
+    S.adminFail = ok ? undefined : { n: n >= ADMIN_TRIES ? 1 : n + 1, at: Date.now() }; // 막힌 시간이 지났으면 다시 셈
+    if (ok) S.admin = Date.now();
+    record(ok ? '로그인' : `로그인 실패${adminLocked() ? ' · 1분 동안 막음' : ''}`);
+    commit();
+    return ok;
+  },
+  adminLogout() {
+    if (adminOn()) record('로그아웃');
+    S.admin = 0;
+    commit();
+  },
+  /** 쓰고 있음을 표시. 저장은 1분에 한 번만 */
+  adminTouch() {
+    if (!adminOn() || Date.now() - S.admin! < 60_000) return;
+    S.admin = Date.now();
+    commit();
+  },
+  adminLog: () => (adminOn() ? S.adminLog ?? [] : []),
+  /** 주문의 연락처 · 주소를 펼쳐 봄: 누가 봤는지 확인할 수 있게 기록 */
+  adminReveal(no: string) {
+    if (!adminOn()) return false;
+    record(`개인정보 보기 · 주문 ${no}`);
     commit();
     return true;
   },
-  adminLogout() {
-    S.admin = false;
-    commit();
-  },
-  allOrders: () => (S.admin ? [...S.orders].sort((a, b) => b.no.localeCompare(a.no)) : []),
-  allProducts: () => (S.admin ? products : []),
+  allOrders: () => (adminOn() ? [...S.orders].sort((a, b) => b.no.localeCompare(a.no)) : []),
+  allProducts: () => (adminOn() ? products : []),
   /** 입금 대기 → 배송 준비 → 배송 중 → 배송 완료. from: 화면에서 본 상태(그사이 바뀌었으면 넘기지 않음) */
   advanceOrder(no: string, from: Order['state']) {
     const o = S.orders.find(x => x.no === no);
     const next = NEXT_STATE[from];
-    if (!S.admin || !o || o.state !== from || !next) return null;
+    if (!adminOn() || !o || o.state !== from || !next) return null;
     S.orders = S.orders.map(x => (x.no === no ? { ...x, state: next, ...(next === 'done' && { got: ymd(new Date()) }) } : x));
+    record(`주문 ${no} · ${STATE_LABEL[from]} → ${STATE_LABEL[next]}`);
     commit();
     return next;
   },
   /** 배송 전 주문을 판매자가 취소 */
   adminCancel(no: string) {
     const o = S.orders.find(x => x.no === no);
-    if (!S.admin || !o || !['pay', 'ready'].includes(o.state)) return false;
+    if (!adminOn() || !o || !['pay', 'ready'].includes(o.state)) return false;
+    record(`주문 ${no} · 취소`);
     undoOrder(o, 'cancel');
     return true;
   },
   /** 상품 등록 · 수정. 저장 공간이 모자라면(사진) 예외를 던짐 */
   saveProduct(p: Product) {
-    if (!S.admin) return false;
+    if (!adminOn()) return false;
+    const old = byId(p.id);
     const before = S.products;
     S.products = [p, ...(before ?? []).filter(x => x.id !== p.id)];
     products = mergeProducts(S.products);
@@ -513,10 +548,14 @@ export const demo = {
       products = mergeProducts(before);
       throw e;
     }
+    const price = old && priceOf(old) !== priceOf(p) ? `${won(priceOf(old))} → ${won(priceOf(p))}` : won(priceOf(p));
+    record(`상품 ${old ? '수정' : '등록'} · ${p.name} · ${price}${p.hidden ? ' · 숨김' : p.soldout ? ' · 품절' : ''}`);
+    commit();
     return true;
   },
   saveAnswer(id: string, text: string) {
-    if (!S.admin || !text.trim()) return false;
+    if (!adminOn() || !text.trim()) return false;
+    record(`문의 답변 ${S.answers?.[id] ? '수정' : '등록'} · ${id}`);
     S.answers = { ...S.answers, [id]: text.trim() };
     commit();
     return true;

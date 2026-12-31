@@ -131,8 +131,12 @@ export interface DemoState {
   checkout: Checkout | null;
   savedId: string;
   seq: number;
-  /** 관리자 로그인 상태(회원 로그인과 따로) */
-  admin?: boolean;
+  /** 관리자가 마지막으로 쓴 시각(ms). 0이나 없음: 로그아웃. 회원 로그인과 따로 */
+  admin?: number;
+  /** 관리자 로그인을 잇달아 틀린 횟수와 마지막 시각 */
+  adminFail?: { n: number; at: number };
+  /** 관리자 작업 기록: 최신순. 이름 · 연락처는 넣지 않고 주문번호로 남김 */
+  adminLog?: { at: number; t: string }[];
   /** 관리자가 등록하거나 고친 상품 */
   products?: Product[];
   /** 관리자가 쓴 문의 답변: 문의 id → 답변 */

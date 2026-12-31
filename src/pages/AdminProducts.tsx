@@ -88,6 +88,9 @@ function ProductForm({ cur }: { cur?: Product }) {
     if (!photo) bad.push('p-photo');
     if (!colors.length) bad.push('p-color-0');
     if (bad.length) { setDone(`입력 내용을 확인해 주세요. ${bad.length}곳을 고쳐야 합니다.`); focusFirst(bad); return; }
+    // 0을 빠뜨린 값으로 팔리지 않게: 정가나 지금 판매가의 절반보다 싸면 한 번 더 물음
+    const sell = +v['p-sale'] || +v['p-price'];
+    if (sell < Math.max(+v['p-price'], cur ? priceOf(cur) : 0) / 2 && !window.confirm(`판매가가 ${won(sell)}으로, 절반보다 더 내려갑니다. 이대로 저장할까요?`)) return;
     const name = v['p-name'].trim();
     const p: Product = {
       ...(cur ?? { id: 'p' + Date.now().toString(36), rank: 999, order: Math.min(...demo.allProducts().map(x => x.order)) - 1 }),

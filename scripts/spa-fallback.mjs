@@ -20,6 +20,8 @@ const page = (path, title, desc, photo, shot) => {
   html = swap(html, /(<meta property="og:title" content=")[^"]*(")/, title);
   if (desc) for (const name of ['name="description"', 'property="og:description"']) html = swap(html, new RegExp(`(<meta ${name} content=")[^"]*(")`), desc);
   if (photo) html = swap(html, /(<meta property="og:image" content=")[^"]*(")/, photo);
+  // 관리자 화면은 검색 결과에 나오지 않게
+  if (path.startsWith('admin')) html = html.replace('</head>', '<meta name="robots" content="noindex">\n</head>');
   // 상품 큰 사진은 스크립트를 기다리지 않고 바로 받기 시작
   if (shot) html = html.replace('</head>', () => `<link rel="preload" as="image" fetchpriority="high" imagesizes="${SHOT_SIZES}" imagesrcset="${esc(shotSet(shot))}">\n</head>`);
   mkdirSync(dirname(`dist/${path}`), { recursive: true });
@@ -44,6 +46,7 @@ const PAGES = {
   admin: ['관리자 화면', '주문 처리, 상품 등록과 수정, 문의 답변을 체험해 볼 수 있는 관리자 화면입니다.'],
   'admin/products': ['상품 관리 · 관리자'],
   'admin/qna': ['문의 답변 · 관리자'],
+  'admin/log': ['작업 기록 · 관리자'],
 };
 // App.tsx에 새 주소가 생겼는데 여기에 없으면 빌드를 멈춤
 for (const [, path] of readFileSync('src/App.tsx', 'utf8').matchAll(/path="([^"*]+)"/g)) {
