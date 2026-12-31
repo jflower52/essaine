@@ -428,6 +428,8 @@ describe('저장 · 기한 · 회원 정보', () => {
 
   test('장바구니 옵션 변경: 자리를 지키고, 같은 옵션은 합치고, 품절 사이즈는 안 됨', () => {
     demo.reset();
+    expect(demo.cartCount()).toBe(0); // 처음에는 비어 있음
+    demo.cartAdd([jacket]);
     demo.cartAdd([{ ...jacket, size: 'L', qty: 5 }]);
     const line = () => demo.cart().filter(c => c.id === 'jacket').map(c => `${c.color}/${c.size}/${c.qty}`);
     expect(demo.cartOption('jacket|샌드|M', '샌드', 'XL')).toBe(false);
@@ -463,7 +465,7 @@ describe('저장 · 기한 · 회원 정보', () => {
 
   test('한 옵션이 9개를 넘으면 9개로 맞추고 알림', () => {
     demo.reset();
-    expect(demo.cartAdd([{ ...jacket, qty: 8 }])).toBe(false); // 예시로 1개가 담겨 있음
+    expect(demo.cartAdd([{ ...jacket, qty: 9 }])).toBe(false);
     expect(demo.cartAdd([jacket])).toBe(true);
     expect(demo.cart().find(c => c.id === 'jacket')!.qty).toBe(9);
     demo.cartAdd([{ ...jacket, size: 'L' }]);

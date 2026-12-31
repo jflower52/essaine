@@ -95,10 +95,7 @@ const makeOrder = (daysAgo: number, state: Order['state'], items: LineItem[], ex
 
 const seed = (): DemoState => ({
   v: 1,
-  cart: [
-    { id: 'jacket', color: '샌드', size: 'M', qty: 1, on: true },
-    { id: 'shirtdress', color: '아이보리', size: 'S', qty: 1, on: true },
-  ],
+  cart: [],
   wish: [],
   users: [{
     ...DEMO, name: '김소연', phone: '010-1234-5678', mail: 'demo@essaine.example', joined: daysFrom(-400), bdayYear: ymd(new Date()).slice(0, 4),
