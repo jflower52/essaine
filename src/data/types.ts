@@ -129,6 +129,8 @@ export interface Checkout { items: LineItem[]; from: 'cart' | 'buy' }
 
 export interface DemoState {
   v: 1;
+  /** 예시 장바구니 · 관심상품을 데모 회원 것으로 옮겼는지(없음: 로그인 전 화면에 예시를 넣던 옛 데이터) */
+  samplesMoved?: true;
   cart: CartLine[];
   /** 로그인 전에 담은 관심상품: 로그인하면 회원 것으로 옮김 */
   wish: string[];

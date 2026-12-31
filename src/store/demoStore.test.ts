@@ -194,6 +194,28 @@ test('비밀번호 조건: 앞뒤나 가운데 공백은 안 됨', () => {
   expect(ok('abcd 1234')).toBe(false);
 });
 
+test('옛 데이터: 로그인 전에 보이던 예시는 데모 회원에게 옮기고, 직접 담은 상품은 남김', async () => {
+  const jacket = { id: 'jacket', color: '샌드', size: 'M', qty: 1, on: true };
+  const dress = { id: 'shirtdress', color: '아이보리', size: 'S', qty: 1, on: true };
+  const mine = { id: 'poplin', color: '차콜', size: 'M', qty: 1, on: true };
+  const reopen = async () => { vi.resetModules(); return (await import('./demoStore')).demo; };
+  demo.reset();
+  const { samplesMoved: _, ...old } = structuredClone(demo.state);
+  const users = old.users.map(({ cart: _c, wish: _w, ...u }) => u);
+  localStorage.setItem('essaine-demo-v1', JSON.stringify({ ...old, users, cart: [mine, jacket, dress], wish: ['cable', 'trench', 'cardigan', 'turtle', 'blouse'], checkout: { items: [jacket], from: 'cart' } }));
+  const d = await reopen();
+  expect(d.cart()).toEqual([mine]);
+  expect(d.wish()).toEqual(['cable']);
+  expect(d.checkout()).toBeNull();
+  d.cartAdd([jacket]); // 정리한 뒤 손님이 직접 담으면 다시 열어도 남음
+  expect((await reopen()).cartCount()).toBe(2);
+  const e = await reopen();
+  e.login('demo', 'demo1234');
+  expect(e.cart().map(i => i.id).sort()).toEqual(['jacket', 'poplin', 'shirtdress']);
+  expect(e.wish()).toHaveLength(5);
+  demo.reset();
+});
+
 test('장바구니: 처음에는 비어 있고, 예시는 데모 회원에게만 보임', () => {
   demo.reset();
   const lines = () => demo.cart().map(c => `${c.id}/${c.qty}`);

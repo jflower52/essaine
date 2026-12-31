@@ -99,9 +99,23 @@ const demoCart = (): CartLine[] => [
   { id: 'jacket', color: '샌드', size: 'M', qty: 1, on: true },
   { id: 'shirtdress', color: '아이보리', size: 'S', qty: 1, on: true },
 ];
+const DEMO_WISH = ['trench', 'cardigan', 'turtle', 'blouse'];
+
+/** 옛 데이터: 로그인 전에도 보이던 예시 장바구니 · 관심상품을 데모 회원 것으로 옮김. 한 번만 하므로 그 뒤 직접 담은 상품은 그대로 둠 */
+const moveSamples = (s: DemoState) => {
+  s.users = s.users.map(u => (u.id === DEMO.id ? { ...u, cart: u.cart ?? demoCart(), wish: u.wish ?? DEMO_WISH } : u));
+  if (s.samplesMoved) return;
+  s.samplesMoved = true;
+  s.wish = s.wish.filter(id => !DEMO_WISH.includes(id));
+  if (s.me === DEMO.id) return;
+  const isSample = (i: LineItem) => demoCart().some(d => lineKey(d) === lineKey(i) && d.qty === i.qty);
+  s.cart = s.cart.filter(i => !isSample(i));
+  if (s.checkout?.items.some(isSample)) s.checkout = null;
+};
 
 const seed = (): DemoState => ({
   v: 1,
+  samplesMoved: true,
   cart: [],
   wish: [],
   users: [{
@@ -118,7 +132,7 @@ const seed = (): DemoState => ({
       { id: 'bday', name: '생일 쿠폰', won: 5000, min: 70000, until: daysFrom(107) },
     ],
     addr: { name: '김소연', phone: '010-1234-5678', zip: '04700', a1: '서울 성동구 왕십리로', a2: '' },
-    wish: ['trench', 'cardigan', 'turtle', 'blouse'],
+    wish: DEMO_WISH,
     cart: demoCart(),
   }],
   me: null,
@@ -156,7 +170,8 @@ const load = (): DemoState => {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null') as DemoState | null;
     if (s && s.v === 1) {
       products = mergeProducts(s.products);
-      s.users = s.users.map(u => (u.id === DEMO.id ? { ...u, pw: DEMO.pw, cart: u.cart ?? demoCart() } : u)); // 옛 데이터: 바꾼 비밀번호는 되돌리고 예시 장바구니를 넣음
+      s.users = s.users.map(u => (u.id === DEMO.id ? { ...u, pw: DEMO.pw } : u)); // 옛 데이터: 바꾼 비밀번호는 되돌림
+      moveSamples(s);
       return s;
     }
   } catch { /* 깨진 데이터는 새로 만듦 */ }
