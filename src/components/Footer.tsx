@@ -12,8 +12,8 @@ export default function Footer() {
         <div className="ft__top">
           <div>
             <Link to={to.home} className="logo">ESSAINE</Link>
-            <p className="ft__cs">02-000-0000</p>
-            <p>평일 10:00 – 17:00 · 점심 12:30 – 13:30<br />주말·공휴일 휴무</p>
+            <p className="ft__cs"><Link to={to.board('qna')}>Q&amp;A</Link></p>
+            <p>문의는 상품 Q&amp;A 게시판에 남겨 주세요<br />평일 10:00 – 17:00 · 점심 12:30 – 13:30<br />주말·공휴일 휴무</p>
           </div>
           <div>
             <h2>Shop</h2>
@@ -39,7 +39,7 @@ export default function Footer() {
           </div>
         </div>
         <div className="ft__biz">
-          <p><span>상호 ESSAINE(가상 브랜드)</span><span>대표 홍길동</span><span>사업자등록번호 000-00-00000</span><span>통신판매업 신고 제0000-서울성동-0000호</span><br /><span>서울 성동구 성수이로</span><span>help@essaine.example</span></p>
+          <p><span>상호 ESSAINE(가상 브랜드)</span><span>대표 홍길동</span><span>사업자등록번호 000-00-00000</span><span>통신판매업 신고 제0000-서울성동-0000호</span><br /><span>서울 성동구 성수이로</span></p>
           <p>© 2026 ESSAINE · 포트폴리오용 가상 쇼핑몰입니다 · Photos: Unsplash · React + TypeScript</p>
         </div>
         <div className="ft__demo">
