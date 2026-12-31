@@ -7,6 +7,7 @@ import type { CartLine, Product } from '../data/types';
 import { byId, calc, canBuy, FREE_SHIP, lineKey, pickShown, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import { ProductGrid } from '../components/ProductCard';
+import ProductLink from '../components/ProductLink';
 import Steps from '../components/Steps';
 import QtyInput from '../components/QtyInput';
 import { CloseIcon } from '../components/Icons';
@@ -111,9 +112,9 @@ export default function Cart() {
                 return (
                   <li key={key} className={`ci${l.on && ok ? '' : ' is-off'}`}>
                     <label className="check ci__check"><input type="checkbox" checked={l.on && ok} disabled={!ok} aria-label={`${p.name} 선택`} onChange={e => { demo.cartSet(key, { on: e.target.checked }); setMsg(''); }} /></label>
-                    <Link className="ci__img" to={to.product(p.id)}><img src={img(p.img, 240, 320)} alt={p.alt} width={120} height={160} loading="lazy" /></Link>
+                    <ProductLink p={p} className="ci__img"><img src={img(p.img, 240, 320)} alt={p.alt} width={120} height={160} loading="lazy" /></ProductLink>
                     <div className="ci__info">
-                      <Link className="ci__name" to={to.product(p.id)}>{p.name}</Link>
+                      <ProductLink p={p} className="ci__name">{p.name}</ProductLink>
                       <p className="ci__opt">{l.color} / {l.size}{!ok && ' · 품절되어 주문할 수 없습니다'}</p>
                       {!p.soldout && !p.hidden && <OptionEdit l={l} p={p} />}
                     </div>

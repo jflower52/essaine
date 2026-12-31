@@ -25,6 +25,7 @@ export default function BoardWrite() {
   const [secret, setSecret] = useState(true);
   const [photos, setPhotos] = useState<string[]>([]);
   const [fileMsg, setFileMsg] = useState(POINT_MSG);
+  const [fileErr, setFileErr] = useState('');
   const [done, setDone] = useState('');
   const label = board === 'review' ? '후기 쓰기' : '문의하기';
   useTitle(label);
@@ -41,9 +42,12 @@ export default function BoardWrite() {
   const orderItem = fromOrder?.items.find(i => i.id === v['w-prd']);
 
   const onFiles = async (e: ChangeEvent<HTMLInputElement>) => {
-    const files = [...(e.target.files || [])].filter(x => x.type.startsWith('image/'));
+    const files = [...(e.target.files || [])];
     setFileMsg(files.length > 3 ? '사진은 3장까지 올릴 수 있습니다. 앞의 3장만 첨부합니다.' : POINT_MSG);
-    setPhotos((await Promise.all(files.slice(0, 3).map(x => shrink(x, 320)))).filter(Boolean));
+    const all = await Promise.all(files.slice(0, 3).map(x => shrink(x, 320)));
+    const ok = all.filter(Boolean);
+    setPhotos(ok);
+    setFileErr(ok.length < all.length ? `사진으로 읽을 수 없는 파일 ${all.length - ok.length}개를 뺐습니다. JPG나 PNG를 골라 주세요.` : '');
   };
 
   const submit = (e: FormEvent) => {
@@ -125,10 +129,10 @@ export default function BoardWrite() {
           />
           <p className="field__msg" id="w-body-msg">{bodyErr || <><span>{v['w-body'].length}</span> / 1000자</>}</p>
         </div>
-        <div className="field">
+        <div className={`field${fileErr ? ' is-error' : ''}`}>
           <label className="field__label" htmlFor="w-file">사진 첨부 <span className="t-muted">(선택, 최대 3장)</span></label>
           <input className="wform__file" id="w-file" type="file" accept="image/*" multiple aria-describedby="w-file-msg" onChange={onFiles} />
-          <p className="field__msg" id="w-file-msg">{fileMsg}</p>
+          <p className="field__msg" id="w-file-msg" role="status">{fileErr || fileMsg}</p>
           <ul className="thumbs">{photos.map((src, i) => <li key={i}><img src={src} alt={`첨부 사진 ${i + 1}`} /></li>)}</ul>
         </div>
         {board === 'qna' && (

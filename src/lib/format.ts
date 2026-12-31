@@ -29,6 +29,12 @@ export const daysFrom = (n: number) => {
   return ymd(d);
 };
 
+/** n개월 전 자정. 그 달에 없는 날짜면 말일(12월 31일의 1개월 전은 11월 30일) */
+export const monthsAgo = (n: number, now = new Date()) => {
+  const y = now.getFullYear(), m = now.getMonth() - n;
+  return new Date(Math.min(+new Date(y, m, now.getDate()), +new Date(y, m + 1, 0)));
+};
+
 /** 데모용 비밀번호 해시(FNV-1a). 평문 저장을 피하려는 용도일 뿐 보안 장치는 아닙니다. */
 export const hash = (s: string) => {
   let h = 0x811c9dc5;

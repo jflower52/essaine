@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { BOARD_NAMES, isBoard, JOURNAL, NOTICES, QNA_CATES, qnaRows, reviewRows, SEED_QNA, SEED_REVIEWS } from '../data/boardPosts';
 import type { BoardName } from '../data/boardPosts';
 import { byId, useDemo } from '../store/demoStore';
+import ProductLink from '../components/ProductLink';
 import { LockIcon, Stars } from '../components/Icons';
 import { dot, img } from '../lib/format';
 import { to } from '../lib/routes';
@@ -116,7 +117,7 @@ export default function Board() {
               const p = byId(r.p)!;
               return (
                 <li key={r.key} className="rvb">
-                  <Link className="rvb__prd" to={to.product(p.id)}><img src={img(p.img, 160, 214)} alt="" width={64} height={85} loading="lazy" /><span>{p.name}</span></Link>
+                  <ProductLink p={p} className="rvb__prd"><img src={img(p.img, 160, 214)} alt="" width={64} height={85} loading="lazy" /><span>{p.name}</span></ProductLink>
                   <div className="rvb__body">
                     <div className="rvb__meta"><Stars n={r.st} /><span>{r.w}</span><span>{dot(r.d)}</span></div>
                     {(r.o || r.b) && <p className="rvb__opt">{[r.o, r.b].filter(Boolean).join(' · ')}</p>}

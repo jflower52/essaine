@@ -6,8 +6,9 @@ import type { Order, User } from '../data/types';
 import { byId, canConfirm, canReturn, isCouponLive, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import ProductCard from '../components/ProductCard';
+import ProductLink from '../components/ProductLink';
 import Field from '../components/Field';
-import { digits, dot, formatPhone, img, maskPhone, RE, toDate, won } from '../lib/format';
+import { digits, dot, formatPhone, img, maskPhone, monthsAgo, RE, toDate, won } from '../lib/format';
 import { focusFirst, useForm } from '../lib/useForm';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
@@ -87,9 +88,7 @@ function Orders() {
   const demo = useDemo();
   const [months, setMonths] = useState(3);
   const [msg, setMsg] = useState('');
-  const from = new Date();
-  from.setMonth(from.getMonth() - months);
-  from.setHours(0, 0, 0, 0);
+  const from = monthsAgo(months);
   const shown = demo.myOrders().filter(o => toDate(o.date) >= from);
   const counts = { pay: 0, ready: 0, ship: 0, done: 0 };
   shown.forEach(o => { if (o.state in counts) counts[o.state as keyof typeof counts]++; });
@@ -146,9 +145,9 @@ function Orders() {
             <li key={o.no} className="order" data-state={o.state}>
               <div className="order__head"><time dateTime={o.date}>{dot(o.date)}</time><span className="t-muted">주문번호 {o.no}</span><Link className="order__more t-link" to={to.orderDone(o.no)}>상세 보기</Link></div>
               <div className="order__body">
-                <Link className="order__img" to={to.product(p.id)}><img src={img(p.img, 200, 266)} alt={p.alt} width={100} height={133} loading="lazy" /></Link>
+                <ProductLink p={p} className="order__img"><img src={img(p.img, 200, 266)} alt={p.alt} width={100} height={133} loading="lazy" /></ProductLink>
                 <div className="order__info">
-                  <Link className="order__name" to={to.product(p.id)}>{p.name}{o.items.length > 1 ? ` 외 ${o.items.length - 1}건` : ''}</Link>
+                  <ProductLink p={p} className="order__name">{p.name}{o.items.length > 1 ? ` 외 ${o.items.length - 1}건` : ''}</ProductLink>
                   <p className="t-sm t-muted">{first.color} / {first.size} · {first.qty}개</p>
                   <b>{won(o.sum.total)}</b>
                 </div>

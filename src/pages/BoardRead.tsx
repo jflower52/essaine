@@ -5,6 +5,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { BOARD_NAMES, readablePosts } from '../data/boardPosts';
 import type { ReadablePost } from '../data/boardPosts';
 import { byId, useDemo } from '../store/demoStore';
+import ProductLink from '../components/ProductLink';
 import { LockIcon, Stars } from '../components/Icons';
 import { dot, hash, img } from '../lib/format';
 import { to } from '../lib/routes';
@@ -97,7 +98,7 @@ function Post({ p }: { p: ReadablePost }) {
           {'n' in p && p.n.body.map((t, i) => <p key={i}>{t}</p>)}
           {!('n' in p) && (
             <>
-              {prd && <Link className="post__prd" to={to.product(prd.id)}><img src={img(prd.img, 120, 160)} alt="" width={48} height={64} /><span>{prd.name}</span></Link>}
+              {prd && <ProductLink p={prd} className="post__prd"><img src={img(prd.img, 120, 160)} alt="" width={48} height={64} /><span>{prd.name}</span></ProductLink>}
               {p.user?.opt && <p className="t-sm t-muted">{p.user.opt}</p>}
               {p.kind === 'qna' && p.seed && <p>{p.seed.q}</p>}
               {p.user && p.user.body.split('\n').filter(Boolean).map((t, i) => <p key={i}>{t}</p>)}

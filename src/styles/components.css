@@ -44,6 +44,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding-bottom: 2px;
 }
 .t-link:hover { background-size: 100% 1px; }
+.is-plain { pointer-events: none; } /* 링크가 아닌 상품: 마우스를 올려도 반응하지 않게 */
 
 /* ---------- Buttons ---------- */
 .btn {

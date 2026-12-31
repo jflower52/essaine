@@ -2,7 +2,7 @@
 // 결제 직후에는 '주문 완료', 마이페이지나 비회원 조회로 열면 '주문 상세'
 import { Fragment, useEffect, useRef } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { useDemo } from '../store/demoStore';
+import { canReturn, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import OrderItems from '../components/OrderItems';
 import Steps from '../components/Steps';
@@ -18,7 +18,7 @@ export default function OrderDone() {
   const { no = '' } = useParams();
   const nav = useLocation().state as { fresh?: boolean; guest?: boolean } | null;
   const o = demo.order(no);
-  const fresh = !!nav?.fresh && o?.state !== 'cancel';
+  const fresh = !!nav?.fresh && o?.state !== 'cancel' && o?.state !== 'return';
   // 회원 주문: 로그인한 본인만. 비회원 주문: 결제 직후이거나 비회원 조회에서 비밀번호를 확인한 경우만.
   const allowed = !!o && (o.user ? o.user === demo.state.me : !!nav?.fresh || !!nav?.guest);
   const title = !allowed ? '주문 상세' : fresh ? '주문 완료' : '주문 상세';
@@ -40,10 +40,11 @@ export default function OrderDone() {
     );
   }
 
+  const back = canReturn(o);
   const cancel = () => {
-    if (!window.confirm('주문을 취소할까요? 되돌릴 수 없습니다.')) return;
+    if (!window.confirm(back ? '반품을 신청할까요? 되돌릴 수 없습니다.' : '주문을 취소할까요? 되돌릴 수 없습니다.')) return;
     if (!demo.cancelOrder(o.no, o.guestPw)) return;
-    toast(`주문을 취소했습니다.${o.state === 'pay' ? '' : ' 데모라 실제 환불은 없습니다.'}`);
+    toast(back ? '반품을 신청했습니다. 데모라 실제 회수와 환불은 없습니다.' : `주문을 취소했습니다.${o.state === 'pay' ? '' : ' 데모라 실제 환불은 없습니다.'}`);
     box.current?.focus();
   };
   const due = toDate(o.date);
@@ -83,7 +84,7 @@ export default function OrderDone() {
             <><Link className="btn btn--primary" to={to.mypage('#orders')}>주문 내역 보기</Link><Link className="btn btn--line" to={to.list()}>쇼핑 계속하기</Link></>
           ) : (
             <><Link className="btn btn--primary" to={to.list()}>쇼핑 계속하기</Link><Link className="btn btn--line" to={to.login({ tab: 'guest' })}>비회원 주문 조회</Link>
-              {['pay', 'ready'].includes(o.state) && <button className="btn btn--line" type="button" onClick={cancel}>주문 취소</button>}</>
+              {(back || ['pay', 'ready'].includes(o.state)) && <button className="btn btn--line" type="button" onClick={cancel}>{back ? '반품 신청' : '주문 취소'}</button>}</>
           )}
         </div>
       </section>

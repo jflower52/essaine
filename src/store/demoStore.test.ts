@@ -2,7 +2,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { byId, calc, canReturn, couponAmt, demo } from './demoStore';
 import { safeNext } from '../lib/routes';
-import { hash, isOver14 } from '../lib/format';
+import { hash, isOver14, monthsAgo, ymd } from '../lib/format';
 
 describe('calc', () => {
   test('할인가 상품: 정가·할인·적립금(1%)', () => {
@@ -165,6 +165,14 @@ test('만 14세 이상: 14번째 생일부터', () => {
   expect(isOver14(`${y + 1}${md}`)).toBe(false);
 });
 
+test('n개월 전: 그 달에 없는 날짜는 말일로', () => {
+  const ago = (n: number, now: string) => ymd(monthsAgo(n, new Date(`${now}T15:00`)));
+  expect(ago(1, '2026-12-31')).toBe('2026-11-30');
+  expect(ago(1, '2027-03-31')).toBe('2027-02-28');
+  expect(ago(3, '2027-01-15')).toBe('2026-10-15');
+  expect(ago(12, '2028-02-29')).toBe('2027-02-28');
+});
+
 describe('관심상품', () => {
   test('회원마다 따로이고, 로그인 전에 담은 것은 로그인한 회원에게 옮겨짐', () => {
     demo.reset();
@@ -312,6 +320,21 @@ describe('접근 권한', () => {
     expect(demo.cancelOrder(o.no, hash('9999'))).toBe(false);
     expect(demo.cancelOrder(o.no, hash('1234'))).toBe(true);
     expect(demo.order(o.no)!.state).toBe('cancel');
+  });
+
+  test('비회원 주문도 배송 완료되면 비밀번호로 반품을 신청할 수 있음', () => {
+    demo.reset();
+    const items = [{ id: 'poplin', color: '차콜', size: 'M', qty: 1 }];
+    const a = { name: '비회원', phone: '010-0000-0000' };
+    demo.setCheckout(items, 'buy');
+    const { no } = demo.placeOrder({ user: null, guestPw: hash('1234'), items, sum: calc(items), pay: 'card', buyer: { ...a, mail: '' }, ship: { ...a, zip: '', a1: '', a2: '', memo: '' } })!;
+    demo.adminLogin('admin', 'admin1234');
+    demo.advanceOrder(no, 'ready');
+    expect(demo.cancelOrder(no, hash('1234'))).toBe(false);
+    demo.advanceOrder(no, 'ship');
+    expect(demo.cancelOrder(no, hash('9999'))).toBe(false);
+    expect(demo.cancelOrder(no, hash('1234'))).toBe(true);
+    expect(demo.order(no)!.state).toBe('return');
   });
 
   test('남의 주문번호로는 조회 · 취소할 수 없음', () => {
