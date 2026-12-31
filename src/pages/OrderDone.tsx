@@ -41,6 +41,7 @@ export default function OrderDone() {
   }
 
   const cancel = () => {
+    if (!window.confirm('주문을 취소할까요? 되돌릴 수 없습니다.')) return;
     if (!demo.cancelOrder(o.no, o.guestPw)) return;
     toast('주문을 취소했습니다. 데모라 실제 환불은 없습니다.');
     box.current?.focus();

@@ -1,4 +1,4 @@
-// 마이페이지: 등급 · 주문 내역(기간 · 취소 · 반품 · 구매 확정 · 후기 쓰기) · 쿠폰 · 적립금 · 관심상품 · 배송지
+// 마이페이지: 등급 · 주문 내역(기간 · 취소 · 반품 · 구매 확정 · 후기 쓰기) · 쿠폰 · 적립금 · 관심상품 · 배송지 · 회원 정보
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -12,8 +12,9 @@ import { focusFirst, useForm } from '../lib/useForm';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
 import { STATE_LABEL } from '../lib/labels';
+import MyAccount from './MyAccount';
 
-const NAV: [href: string, label: string][] = [['#orders', '주문 내역'], ['#benefit', '쿠폰 · 적립금'], ['#wish', '관심상품'], ['#addr', '배송지 관리']];
+const NAV: [href: string, label: string][] = [['#orders', '주문 내역'], ['#benefit', '쿠폰 · 적립금'], ['#wish', '관심상품'], ['#addr', '배송지 관리'], ['#account', '회원 정보']];
 const PERIODS: [months: number, label: string][] = [[1, '1개월'], [3, '3개월'], [6, '6개월'], [12, '1년']];
 
 export default function MyPage() {
@@ -42,6 +43,7 @@ export default function MyPage() {
         <Benefit u={u} />
         <Wish />
         <AddressBox u={u} />
+        <MyAccount u={u} />
         <p className="rv-note">이 화면의 회원 정보는 이 브라우저에만 저장되는 데모 데이터입니다.</p>
       </div>
     </main>
@@ -95,10 +97,15 @@ function Orders() {
     if (canReturn(o) && !window.confirm('구매를 확정하면 반품할 수 없습니다. 확정할까요?')) return;
     if (demo.confirmOrder(o.no)) setMsg(`구매를 확정했습니다. 적립금 ${won(o.sum.earn)}을 드렸습니다.`);
   };
+  const cancel = (o: Order) => {
+    const back = canReturn(o);
+    if (!window.confirm(back ? '반품을 신청할까요? 되돌릴 수 없습니다.' : '주문을 취소할까요? 되돌릴 수 없습니다.')) return;
+    if (demo.cancelOrder(o.no)) setMsg(`${back ? '반품을 신청했습니다.' : '주문을 취소했습니다.'} 사용한 적립금과 쿠폰은 돌려 드렸고, 데모라 실제 ${back ? '회수와 환불' : '환불'}은 없습니다.`);
+  };
   const action = (o: Order) => {
     if (o.state === 'ship') return <span className="t-sm t-muted">택배사 전달 완료</span>;
     if (o.state === 'pay' || o.state === 'ready') {
-      return <button className="btn btn--line btn--sm" type="button" onClick={() => { if (demo.cancelOrder(o.no)) setMsg('주문을 취소했습니다. 사용한 적립금과 쿠폰은 돌려 드렸고, 데모라 실제 환불은 없습니다.'); }}>주문 취소</button>;
+      return <button className="btn btn--line btn--sm" type="button" onClick={() => cancel(o)}>주문 취소</button>;
     }
     if (o.state === 'cancel') return <span className="t-sm t-muted">환불 접수</span>;
     if (o.state === 'return') return <span className="t-sm t-muted">회수 접수</span>;
@@ -108,7 +115,7 @@ function Orders() {
           ? <span className="t-sm t-muted">후기 작성 완료</span>
           : <Link className="btn btn--line btn--sm" to={to.write('review', { pid: o.items[0].id, order: o.no })}>후기 쓰기</Link>}
         {canConfirm(o) && <button className="btn btn--text" type="button" onClick={() => confirm(o)}>구매 확정</button>}
-        {canReturn(o) && <button className="btn btn--text" type="button" onClick={() => { if (demo.cancelOrder(o.no)) setMsg('반품을 신청했습니다. 사용한 적립금과 쿠폰은 돌려 드렸고, 데모라 실제 회수와 환불은 없습니다.'); }}>반품 신청</button>}
+        {canReturn(o) && <button className="btn btn--text" type="button" onClick={() => cancel(o)}>반품 신청</button>}
       </>
     );
   };

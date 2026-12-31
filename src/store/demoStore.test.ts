@@ -288,3 +288,77 @@ describe('접근 권한', () => {
     for (const bad of ['https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)', null]) expect(safeNext(bad)).toBeNull();
   });
 });
+
+describe('저장 · 기한 · 회원 정보', () => {
+  const jacket = { id: 'jacket', color: '샌드', size: 'M', qty: 1 };
+  const join = (birth = '') => {
+    demo.reset();
+    demo.join({ id: 'newbie', pw: 'abcd1234!', name: '새회원', phone: '010-0000-0000', mail: 'a@b.example', birth });
+  };
+
+  test('저장 공간이 가득 차면 알리고, 다시 저장되면 알림을 끔', () => {
+    demo.reset();
+    const ok = localStorage.setItem;
+    localStorage.setItem = () => { throw new Error('full'); };
+    demo.cartAdd([jacket]);
+    expect(demo.unsaved()).toBe(true);
+    localStorage.setItem = ok;
+    demo.cartAdd([jacket]);
+    expect(demo.unsaved()).toBe(false);
+  });
+
+  test('입금 기한(3일)이 지난 주문만 취소됨', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2027, 0, 10, 12));
+    demo.reset(); // 예시 입금 대기 주문은 1월 9일, 기한은 12일
+    const no = demo.state.orders.find(o => o.state === 'pay')!.no;
+    vi.setSystemTime(new Date(2027, 0, 12, 23));
+    demo.catchUp();
+    expect(demo.order(no)!.state).toBe('pay');
+    vi.setSystemTime(new Date(2027, 0, 13, 1));
+    demo.catchUp();
+    expect(demo.order(no)!.state).toBe('cancel');
+    vi.useRealTimers();
+  });
+
+  test('생일 달에 로그인하면 생일 쿠폰을 한 해에 한 번', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2027, 3, 30, 12));
+    join('2000-05-20');
+    const bday = () => demo.user()!.coupons.filter(c => c.id.startsWith('bday')).map(c => c.until);
+    expect(bday()).toEqual([]);
+    vi.setSystemTime(new Date(2027, 4, 1, 12));
+    demo.login('newbie', 'abcd1234!');
+    demo.login('newbie', 'abcd1234!');
+    demo.catchUp();
+    expect(bday()).toEqual(['2027-05-31']);
+    vi.useRealTimers();
+  });
+
+  test('장바구니 옵션 변경: 자리를 지키고, 같은 옵션은 합치고, 품절 사이즈는 안 됨', () => {
+    demo.reset();
+    demo.cartAdd([{ ...jacket, size: 'L', qty: 5 }]);
+    const line = () => demo.cart().filter(c => c.id === 'jacket').map(c => `${c.color}/${c.size}/${c.qty}`);
+    expect(demo.cartOption('jacket|샌드|M', '샌드', 'XL')).toBe(false);
+    expect(demo.cartOption('jacket|샌드|M', '차콜', 'S')).toBe(true);
+    expect(line()).toEqual(['샌드/L/5', '차콜/S/1']);
+    demo.cartOption('jacket|차콜|S', '샌드', 'L');
+    expect(line()).toEqual(['샌드/L/6']);
+  });
+
+  test('비밀번호 변경 · 탈퇴는 지금 비밀번호가 맞아야 하고, 탈퇴하면 주문도 지워짐', () => {
+    join();
+    expect(demo.changePassword('wrong', 'next1234!')).toBe(false);
+    expect(demo.changePassword('abcd1234!', 'next1234!')).toBe(true);
+    demo.setCheckout([jacket], 'buy');
+    const a = { name: '새회원', phone: '010-0000-0000' };
+    const o = demo.placeOrder({ user: 'newbie', items: [jacket], sum: calc([jacket]), pay: 'card', buyer: { ...a, mail: '' }, ship: { ...a, zip: '', a1: '', a2: '', memo: '' } })!;
+    expect(demo.leave('abcd1234!')).not.toBe('');
+    expect(demo.leave('next1234!')).toContain('진행 중인 주문');
+    demo.cancelOrder(o.no);
+    expect(demo.leave('next1234!')).toBe('');
+    expect(demo.user()).toBeNull();
+    expect(demo.order(o.no)).toBeNull();
+    expect(demo.login('newbie', 'next1234!')).toBeNull();
+  });
+});

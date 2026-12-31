@@ -1,6 +1,7 @@
 // 모든 페이지 공통 틀: 건너뛰기 링크 · 헤더 · 본문 · 푸터 · 알림
 import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { useDemo } from '../store/demoStore';
 import Header from './Header';
 import Footer from './Footer';
 import Toast from './Toast';
@@ -14,7 +15,7 @@ function ScrollManager() {
     // 화면 파일을 아직 받는 중일 수 있어 구역이 나타날 때까지 기다림 (최대 6초)
     let left = 100;
     const t = setInterval(() => {
-      const el = document.getElementById(decodeURIComponent(hash.slice(1)));
+      const el = document.getElementById(hash.slice(1));
       el?.scrollIntoView();
       if (el || --left === 0) clearInterval(t);
     }, 60);
@@ -24,12 +25,14 @@ function ScrollManager() {
 }
 
 export default function Layout() {
+  const demo = useDemo();
   const { pathname } = useLocation();
   const admin = pathname.startsWith('/admin'); // 관리자 화면은 자체 머리글을 씀
   return (
     <>
       <a className="skip" href="#main">본문 바로가기</a>
       <ScrollManager />
+      {demo.unsaved() && <p className="save-warn" role="alert">브라우저에 저장하지 못했습니다. 새로고침하면 방금 바꾼 내용이 사라집니다. 저장 공간이 가득 찼다면 화면 맨 아래 ‘데모 데이터 처음으로’로 비울 수 있습니다.</p>}
       {!admin && <Header />}
       <ErrorBoundary path={pathname}>
         <Suspense fallback={<main id="main" className="container page-loading" />}>

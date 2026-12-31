@@ -11,7 +11,7 @@ import { useTitle } from '../lib/useTitle';
 
 const TERMS: [id: string, label: string, req: boolean, desc: string][] = [
   ['t-use', '[필수] 이용약관 동의', true, '쇼핑몰 이용 조건, 주문·결제·배송·반품에 관한 회사와 회원의 권리와 의무를 정합니다.'],
-  ['t-privacy', '[필수] 개인정보 수집·이용 동의', true, '수집 항목: 아이디, 비밀번호, 이름, 휴대폰 번호, 이메일 · 목적: 회원 관리, 주문·배송 · 보관: 탈퇴 시까지'],
+  ['t-privacy', '[필수] 개인정보 수집·이용 동의', true, '수집 항목: 아이디, 비밀번호, 이름, 휴대폰 번호, 이메일, 생년월일(선택), 주문할 때 받는 분 이름 · 연락처 · 주소 · 목적: 회원 관리, 주문·배송 · 보관: 탈퇴 시까지'],
   ['t-age', '[필수] 만 14세 이상입니다', true, ''],
   ['t-mkt', '[선택] 쇼핑 정보 수신 동의 (문자·이메일)', false, '신상품과 할인 소식을 보내 드립니다. 동의하지 않아도 가입할 수 있습니다.'],
 ];
@@ -139,7 +139,7 @@ export default function Join() {
               <Field label="이름" req autoComplete="name" {...f.bind('j-name')} />
               <Field label="휴대폰 번호" req type="tel" autoComplete="tel" placeholder="010-0000-0000" inputMode="numeric" {...f.bind('j-phone', formatPhone)} />
               <Field label="이메일" req type="email" autoComplete="email" placeholder="name@example.com" hint="주문·배송 안내를 이 주소로 보내 드립니다." {...f.bind('j-mail')} />
-              <Field label="생년월일 (선택)" autoComplete="bday" placeholder="YYYY-MM-DD" hint="생일 달에 5,000원 쿠폰을 드립니다." inputMode="numeric" {...f.bind('j-birth', formatBirth)} />
+              <Field label="생년월일 (선택)" autoComplete="bday" placeholder="YYYY-MM-DD" hint="생일 달에 5,000원 쿠폰을 드립니다. 7만원 이상 살 때 쓸 수 있습니다." inputMode="numeric" {...f.bind('j-birth', formatBirth)} />
             </fieldset>
 
             <button className="btn btn--primary btn--block" type="submit">가입하기</button>

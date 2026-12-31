@@ -1,7 +1,9 @@
 // 장바구니: 선택 · 수량 · 삭제 · 합계 · 주문서로 넘기기
 import { useEffect, useState } from 'react';
-import type { MouseEvent } from 'react';
+import type { FormEvent, MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { isSizeOut, SIZES } from '../data/products';
+import type { CartLine, Product } from '../data/types';
 import { byId, calc, canBuy, FREE_SHIP, lineKey, pickShown, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import { ProductGrid } from '../components/ProductCard';
@@ -11,6 +13,34 @@ import { CloseIcon } from '../components/Icons';
 import { clamp, img, priceOf, won } from '../lib/format';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
+
+/** 옵션 변경: 담은 상품의 컬러 · 사이즈를 그 자리에서 바꿈 */
+function OptionEdit({ l, p }: { l: CartLine; p: Product }) {
+  const demo = useDemo();
+  const key = lineKey(l);
+  const [open, setOpen] = useState(false);
+  const [color, setColor] = useState(p.colors.some(c => c[1] === l.color) ? l.color : p.colors[0][1]);
+  const [size, setSize] = useState(l.size);
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    setOpen(false);
+    if (demo.cartOption(key, color, size)) toast('옵션을 바꿨습니다.');
+    // 옵션이 바뀌면 줄이 새로 그려져서, 새 줄의 버튼으로 커서를 옮김
+    setTimeout(() => document.getElementById(`opt-${lineKey({ id: l.id, color, size })}`)?.focus(), 0);
+  };
+  return (
+    <>
+      <button className="ci__change t-link" type="button" id={`opt-${key}`} aria-expanded={open} aria-label={`${p.name} 옵션 변경`} onClick={() => setOpen(o => !o)}>옵션 변경</button>
+      {open && (
+        <form className="ci__edit" onSubmit={save}>
+          <select className="select" aria-label="컬러" value={color} onChange={e => setColor(e.target.value)}>{p.colors.map(c => <option key={c[1]}>{c[1]}</option>)}</select>
+          <select className="select" aria-label="사이즈" value={size} onChange={e => setSize(e.target.value)}>{SIZES.map(([s]) => <option key={s} value={s} disabled={isSizeOut(p, s)}>{s}{isSizeOut(p, s) ? ' (품절)' : ''}</option>)}</select>
+          <button className="btn btn--line btn--sm" type="submit">바꾸기</button>
+        </form>
+      )}
+    </>
+  );
+}
 
 const RECOMMEND = ['trouser', 'poplin', 'cardigan', 'blouse'];
 
@@ -84,7 +114,7 @@ export default function Cart() {
                     <div className="ci__info">
                       <Link className="ci__name" to={to.product(p.id)}>{p.name}</Link>
                       <p className="ci__opt">{l.color} / {l.size}{!ok && ' · 품절되어 주문할 수 없습니다'}</p>
-                      <Link className="ci__change t-link" to={to.product(p.id)}>옵션 변경</Link>
+                      {!p.soldout && !p.hidden && <OptionEdit l={l} p={p} />}
                     </div>
                     <div className="qty ci__qty">
                       <button type="button" aria-label={`${p.name} 수량 줄이기`} onClick={() => setQty(l.qty - 1)}>−</button>

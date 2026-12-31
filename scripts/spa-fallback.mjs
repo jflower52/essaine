@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { JOURNAL, NOTICES, SEED_QNA } from '../src/data/board.ts';
 import { PRODUCTS } from '../src/data/products.ts';
-import { img, priceOf, won } from '../src/lib/format.ts';
+import { img, priceOf, SHOT_SIZES, shotSet, won } from '../src/lib/format.ts';
 
 const home = readFileSync('dist/index.html', 'utf8');
 const esc = s => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
@@ -15,11 +15,13 @@ const swap = (html, re, value) => {
   if (html.match(new RegExp(re, 'g'))?.length !== 1) throw new Error(`index.html에서 ${re}를 하나만 찾지 못함`);
   return html.replace(re, (_, open, close) => open + esc(value) + close);
 };
-const page = (path, title, desc, photo) => {
+const page = (path, title, desc, photo, shot) => {
   let html = swap(home, /(<title>)[^<]*(<\/title>)/, `${title} | ESSAINE 에세인`);
   html = swap(html, /(<meta property="og:title" content=")[^"]*(")/, title);
   if (desc) for (const name of ['name="description"', 'property="og:description"']) html = swap(html, new RegExp(`(<meta ${name} content=")[^"]*(")`), desc);
   if (photo) html = swap(html, /(<meta property="og:image" content=")[^"]*(")/, photo);
+  // 상품 큰 사진은 스크립트를 기다리지 않고 바로 받기 시작
+  if (shot) html = html.replace('</head>', () => `<link rel="preload" as="image" fetchpriority="high" imagesizes="${SHOT_SIZES}" imagesrcset="${esc(shotSet(shot))}">\n</head>`);
   mkdirSync(dirname(`dist/${path}`), { recursive: true });
   writeFileSync(`dist/${path}.html`, html);
 };
@@ -51,7 +53,7 @@ for (const [, path] of readFileSync('src/App.tsx', 'utf8').matchAll(/path="([^"*
 
 for (const [path, args] of Object.entries(PAGES)) page(path, ...args);
 // 하의는 얼굴에 맞춰 자르면 옷이 안 보여서 가운데를 씀
-for (const p of PRODUCTS) page(`products/${p.id}`, p.name, `${won(priceOf(p))} · ${p.h}`, share(p.img, p.cate === 'bottom' ? '' : undefined));
+for (const p of PRODUCTS) page(`products/${p.id}`, p.name, `${won(priceOf(p))} · ${p.h}`, share(p.img, p.cate === 'bottom' ? '' : undefined), p.img);
 for (const n of [...NOTICES, ...JOURNAL]) page(`board/${n.id}`, n.t, n.body[0], n.img && share(n.img));
 // 비밀글이 있어 문의 내용은 넣지 않음
 for (const q of SEED_QNA) page(`board/${q.id}`, '상품 Q&A', '상품 · 배송 · 교환과 반품 문의 게시판입니다.');

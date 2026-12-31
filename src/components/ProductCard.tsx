@@ -21,7 +21,7 @@ export default function ProductCard({ p, rank }: Props) {
       </Link>
       <WishButton id={p.id} />
       <div className="prd-card__meta">
-        <div className="swatches swatches--sm" aria-label={`컬러 ${p.colors.length}종: ${p.colors.map(c => c[1]).join(', ')}`}>
+        <div className="swatches swatches--sm" role="img" aria-label={`컬러 ${p.colors.length}종: ${p.colors.map(c => c[1]).join(', ')}`}>
           {p.colors.map(c => <span key={c[1]} className="swatch" style={{ '--sw': c[0] } as React.CSSProperties} />)}
         </div>
       </div>

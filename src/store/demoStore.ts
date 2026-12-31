@@ -5,7 +5,7 @@
    React에서는 useDemo() 훅으로 읽고, 바뀌면 구독한 화면이 다시 그려집니다.
    ========================================================= */
 import { useSyncExternalStore } from 'react';
-import { PRODUCTS } from '../data/products';
+import { isSizeOut, PRODUCTS } from '../data/products';
 import type {
   CartLine, Checkout, Coupon, DemoState, LineItem, Order, Product, Sum, User, UserPost,
 } from '../data/types';
@@ -25,10 +25,10 @@ const mergeProducts = (edits: Product[] = []) => [
 export const byId = (id: string | null | undefined): Product | undefined => products.find(p => p.id === id);
 /** 화면에 보이는 상품만 */
 export const pickShown = (ids: string[]) => ids.map(byId).filter((p): p is Product => !!p && !p.hidden);
-/** 지금 살 수 있는 옵션인지: 품절 · 숨김 · 없앤 컬러는 못 삼 */
-export const canBuy = (i: { id: string; color: string }) => {
+/** 지금 살 수 있는 옵션인지: 품절(사이즈 포함) · 숨김 · 없앤 컬러는 못 삼 */
+export const canBuy = (i: { id: string; color: string; size: string }) => {
   const p = byId(i.id);
-  return !!p && !p.soldout && !p.hidden && p.colors.some(c => c[1] === i.color);
+  return !!p && !isSizeOut(p, i.size) && !p.hidden && p.colors.some(c => c[1] === i.color);
 };
 export const lineKey = (i: { id: string; color: string; size: string }) => `${i.id}|${i.color}|${i.size}`;
 
@@ -55,6 +55,9 @@ export const canReturn = (o: Order) => o.state === 'done' && !o.reviewed && !o.c
 
 /** 구매 확정할 수 있는 주문인지: 배송 완료일이 있는 주문만(없는 옛 예시 주문은 이미 적립됨) */
 export const canConfirm = (o: Order) => o.state === 'done' && !!o.got && !o.confirmed;
+
+/** 입금 기한(주문일부터 3일)이 지난 무통장 주문인지 */
+const isOverdue = (o: Order) => o.state === 'pay' && o.date < daysFrom(-3);
 
 /** 관리자가 주문을 다음 단계로 넘기는 순서 */
 export const NEXT_STATE: Partial<Record<Order['state'], Order['state']>> = { pay: 'ready', ready: 'ship', ship: 'done' };
@@ -133,7 +136,10 @@ const seed = (): DemoState => ({
 });
 
 // ---------- 읽기 · 쓰기 · 구독 ----------
+/** 마지막 저장이 실패했는지(저장 공간 부족 · 차단): 화면 위에 경고를 띄움 */
+let unsaved = false;
 const load = (): DemoState => {
+  unsaved = false;
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null') as DemoState | null;
     if (s && s.v === 1) {
@@ -143,7 +149,7 @@ const load = (): DemoState => {
   } catch { /* 깨진 데이터는 새로 만듦 */ }
   products = PRODUCTS;
   const s = seed();
-  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 저장 공간 없음 */ }
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { unsaved = true; }
   return s;
 };
 
@@ -155,8 +161,10 @@ const listeners = new Set<() => void>();
 const commit = (strict = false) => {
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
+    unsaved = false;
   } catch (e) {
     if (strict) throw e;
+    unsaved = true;
   }
   version++;
   listeners.forEach(l => l());
@@ -179,9 +187,17 @@ const subscribe = (l: () => void) => {
 
 const currentUser = (): User | null => S.users.find(u => u.id === S.me) || null;
 const wishIds = () => currentUser()?.wish ?? S.wish;
+/** 생일 달이면 생일 쿠폰을 한 해에 한 번 줌. 그달 마지막 날까지 */
+const withBirthday = (u: User): User => {
+  const now = new Date();
+  const [year, month] = ymd(now).split('-');
+  if (u.birth?.slice(5, 7) !== month || u.bdayYear === year) return u;
+  const until = ymd(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+  return { ...u, bdayYear: year, coupons: [...u.coupons, { id: `bday-${year}`, name: '생일 쿠폰', won: 5000, min: 70000, until }] };
+};
 /** 로그인 처리: 로그인 전에 담은 관심상품을 회원 것에 합침 */
 const enter = (id: string) => {
-  S.users = S.users.map(u => (u.id === id ? { ...u, wish: [...new Set([...S.wish, ...(u.wish ?? [])])] } : u));
+  S.users = S.users.map(u => (u.id === id ? withBirthday({ ...u, wish: [...new Set([...S.wish, ...(u.wish ?? [])])] }) : u));
   S.wish = [];
   S.me = id;
   commit();
@@ -202,9 +218,23 @@ const undoOrder = (o: Order, state: 'cancel' | 'return') => {
   commit();
 };
 
+/** 날짜가 지나 바뀌는 것: 입금 기한이 지난 주문 취소, 로그인해 둔 회원의 생일 쿠폰.
+    shortcut: 사이트를 열 때만 확인, 며칠씩 켜 둔 탭까지 맞춰야 하면 타이머로 */
+const catchUp = () => {
+  S.orders.filter(isOverdue).forEach(o => undoOrder(o, 'cancel'));
+  const me = currentUser();
+  if (me && withBirthday(me) !== me) {
+    S.users = S.users.map(u => (u.id === S.me ? withBirthday(u) : u));
+    commit();
+  }
+};
+catchUp();
+
 // ---------- 외부에서 쓰는 API ----------
 export const demo = {
   get state(): Readonly<DemoState> { return S; },
+  unsaved: () => unsaved,
+  catchUp,
 
   // ---- 상품 ----
   /** 쇼핑몰에 보이는 상품 */
@@ -228,6 +258,18 @@ export const demo = {
   cartSet(key: string, patch: Partial<Pick<CartLine, 'qty' | 'on'>>) {
     S.cart = S.cart.map(c => (lineKey(c) === key ? { ...c, ...patch } : c));
     commit();
+  },
+  /** 담은 상품의 옵션을 바꿈. 같은 옵션이 이미 있으면 하나로 합침 */
+  cartOption(key: string, color: string, size: string) {
+    const cur = S.cart.find(c => lineKey(c) === key);
+    if (!cur) return false;
+    const next = { ...cur, color, size };
+    if (lineKey(next) === key || !canBuy(next)) return false;
+    const same = S.cart.find(c => lineKey(c) === lineKey(next));
+    if (same) next.qty = Math.min(9, cur.qty + same.qty);
+    S.cart = S.cart.filter(c => c !== same).map(c => (c === cur ? next : c));
+    commit();
+    return true;
   },
   cartSetAll(on: boolean) {
     S.cart = S.cart.map(c => ({ ...c, on }));
@@ -282,6 +324,26 @@ export const demo = {
   setPassword(id: string, pw: string) {
     S.users = S.users.map(u => (u.id === id ? { ...u, pw: hash(pw) } : u));
     commit();
+  },
+  /** 마이페이지에서 바꿀 때: 지금 비밀번호가 맞아야 함 */
+  changePassword(cur: string, pw: string) {
+    const u = currentUser();
+    if (!u || u.pw !== hash(cur)) return false;
+    demo.setPassword(u.id, pw);
+    return true;
+  },
+  /** 회원 탈퇴: 회원 정보와 주문을 지움(같은 아이디로 다시 가입한 사람이 볼 수 없게). 못 하면 이유를 돌려줌 */
+  leave(pw: string) {
+    const u = currentUser();
+    if (!u || u.pw !== hash(pw)) return '비밀번호가 맞지 않습니다.';
+    if (u.id === 'demo') return '데모 계정은 탈퇴할 수 없습니다. 새로 가입한 계정으로 해 보세요.';
+    if (demo.myOrders().some(o => ['pay', 'ready', 'ship'].includes(o.state))) return '진행 중인 주문이 있어 탈퇴할 수 없습니다. 배송이 끝나거나 주문을 취소한 뒤 다시 해 주세요.';
+    S.users = S.users.filter(x => x.id !== u.id);
+    S.orders = S.orders.filter(o => o.user !== u.id);
+    if (S.savedId === u.id) S.savedId = '';
+    S.me = null;
+    commit();
+    return '';
   },
   updateUser(patch: Partial<User>) {
     S.users = S.users.map(u => (u.id === S.me ? { ...u, ...patch } : u));

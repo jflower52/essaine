@@ -9,6 +9,10 @@ export const CATS: Category[] = [
   { slug: 'bottom', ko: '하의', en: 'Bottoms' },
 ];
 
+export const SIZES: [size: string, korean: string][] = [['S', '44–55'], ['M', '55–66'], ['L', '66–77'], ['XL', '77']];
+/** 품절된 사이즈인지 (재킷은 XL만 품절) */
+export const isSizeOut = (p: Product, size: string) => p.soldout || (p.id === 'jacket' && size === 'XL');
+
 export const PRODUCTS: Product[] = [
   {"id":"jacket","cate":"outer","cateKo":"아우터","name":"린넨 코튼 오버핏 재킷","img":"1743764252813-386dedce1a8d","hover":"1743764252757-6d62eaa6fefc","alt":"샌드 베이지 오버핏 재킷과 와이드 팬츠를 입은 모델","price":239000,"sale":0,"soldout":false,"newIn":true,"rank":5,"order":0,"colors":[["#c9b49b","샌드"],["#2c2325","차콜"]],"mat":"겉감 린넨 55%, 코튼 45% · 안감 없음","h":"어깨에서 힘을 뺀 재킷","copy":"어깨선을 3cm 내리고 품을 넉넉하게 잡아, 셔츠 위에도 니트 위에도 편하게 걸칩니다. 린넨과 코튼을 반씩 섞어 린넨 특유의 결은 살리고 구김은 줄였습니다."},
   {"id":"trench","cate":"outer","cateKo":"아우터","name":"코튼 개버딘 더블 트렌치코트","img":"1718837615361-912c983c7899","hover":"1718837437808-f44095bff3f0","alt":"베이지 트렌치코트를 입고 회랑에 선 모델","price":329000,"sale":0,"soldout":false,"newIn":true,"rank":3,"order":1,"colors":[["#cbb49a","베이지"],["#2c2325","차콜"]],"mat":"겉감 코튼 100% 개버딘 · 안감 큐프라 100%","h":"비 오는 날에도 단정한 더블 트렌치","copy":"촘촘하게 짠 코튼 개버딘에 발수 가공을 더했습니다. 허리 벨트와 소매 스트랩으로 실루엣을 조절할 수 있고, 몸판과 소매 모두 안감이 있어 매끄럽게 입힙니다."},

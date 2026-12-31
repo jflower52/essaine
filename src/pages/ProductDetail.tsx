@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, TouchEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { JACKET, SEED_REVIEWS } from '../data/products';
+import { isSizeOut, JACKET, SEED_REVIEWS, SIZES } from '../data/products';
 import { SEED_QNA } from '../data/board';
 import { qnaRows, reviewRows } from '../data/boardPosts';
 import type { CateSlug, Product } from '../data/types';
@@ -12,12 +12,11 @@ import ProductCard, { badgeClass, badgeOf } from '../components/ProductCard';
 import WishButton from '../components/WishButton';
 import QtyInput from '../components/QtyInput';
 import { ChevIcon, LockIcon, Stars } from '../components/Icons';
-import { clamp, dot, img, priceOf, saleRate, won } from '../lib/format';
+import { clamp, dot, img, priceOf, saleRate, SHOT_SIZES, shotSet, won } from '../lib/format';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
 import NotFound from './NotFound';
 
-const SIZES: [string, string][] = [['S', '44–55'], ['M', '55–66'], ['L', '66–77'], ['XL', '77']];
 type SizeTable = [heads: string[], rows: (string | number)[][]];
 const TABLES: Record<string, SizeTable> = {
   default: [['어깨', '가슴', '소매', '총장'], [['S', 48, 58, 55, 72], ['M', 50, 60.5, 56, 74], ['L', 52, 63, 57, 76], ['XL', 54, 65.5, 58, 78]]],
@@ -53,6 +52,8 @@ function Gallery({ shots }: { shots: [string, string][] }) {
     setSwap(true);
     const im = new Image();
     im.onload = () => { setShown(i); setSwap(false); };
+    im.sizes = SHOT_SIZES;
+    im.srcset = shotSet(shots[i][0]) ?? '';
     im.src = img(shots[i][0], 1000, 1333);
   };
   const onTouchEnd = (e: TouchEvent) => {
@@ -65,7 +66,7 @@ function Gallery({ shots }: { shots: [string, string][] }) {
   return (
     <div className="gallery" role="group" aria-label="상품 사진">
       <div className="gallery__main" onTouchStart={e => { x0.current = e.touches[0].clientX; }} onTouchEnd={onTouchEnd}>
-        <img className={swap ? 'is-swap' : ''} src={img(shots[shown][0], 1000, 1333)} alt={shots[shown][1]} width={1000} height={1333} />
+        <img className={swap ? 'is-swap' : ''} sizes={SHOT_SIZES} srcSet={shotSet(shots[shown][0])} src={img(shots[shown][0], 1000, 1333)} fetchPriority="high" alt={shots[shown][1]} width={1000} height={1333} />
         <span className="gallery__count" aria-hidden="true"><b>{cur + 1}</b> / {shots.length}</span>
       </div>
       {shots.length > 1 && (
@@ -89,7 +90,7 @@ function OptionForm({ p, actionsRef }: { p: Product; actionsRef: React.RefObject
   const [color, setColor] = useState(p.colors[0][1]);
   const [picked, setPicked] = useState<[key: string, qty: number][]>([]);
   const [msg, setMsg] = useState<{ text: string; ok?: boolean }>(p.soldout ? { text: '모두 판매된 상품입니다. 다음 시즌 재입고 소식은 공지사항에서 알려 드립니다.' } : { text: '' });
-  const isOut = (s: string) => p.soldout || (p.id === 'jacket' && s === 'XL');
+  const isOut = (s: string) => isSizeOut(p, s);
   const n = picked.reduce((s, [, q]) => s + q, 0);
 
   const add = (size: string) => {

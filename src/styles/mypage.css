@@ -125,3 +125,4 @@
 }
 .coupon.coupon--none { grid-template-columns: 1fr; }
 .hello__meter[hidden] { display: none; }
+.acct__act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2) var(--s-4); }

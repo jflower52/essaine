@@ -33,7 +33,9 @@
 .ci__name { font-weight: 500; }
 .ci__name:hover { color: var(--c-accent); }
 .ci__opt { margin: 0; font-size: var(--fs-sm); color: var(--c-muted); }
-.ci__change { font-size: var(--fs-xs); margin-top: var(--s-2); min-height: 24px; display: inline-flex; align-items: center; }
+.ci__edit { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+.ci__edit .select { width: auto; }
+.ci__change { padding: 0; border: 0; background: none; color: inherit; font-family: inherit; cursor: pointer; font-size: var(--fs-xs); margin-top: var(--s-2); min-height: 24px; display: inline-flex; align-items: center; }
 .ci__qty { height: 40px; }
 .ci__price { display: grid; justify-items: end; gap: 2px; }
 .ci__price del { font-size: var(--fs-xs); color: var(--c-muted); }
@@ -75,6 +77,8 @@
   .ci__check { grid-area: c; }
   .ci__img { grid-area: i; }
   .ci__info { grid-area: n; }
+  .ci__edit { display: grid; } /* 좁은 칸: 같은 폭으로 세로로 */
+  .ci__edit .select { width: 100%; }
   .ci__del { grid-area: d; margin-top: -10px; }
   .ci__qty { grid-area: q; align-self: end; justify-self: start; height: 36px; }
   .ci__qty button, .ci__qty input { width: 32px; }

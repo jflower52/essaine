@@ -35,7 +35,16 @@ export default function Header() {
     if (!open) return;
     document.body.style.overflow = 'hidden';
     const t = setTimeout(() => panel.current?.querySelector<HTMLElement>('a, button')?.focus(), 50);
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+      if (e.key !== 'Tab') return;
+      // 메뉴가 열린 동안 Tab은 메뉴 안에서만 돎
+      const els = [...panel.current!.querySelectorAll<HTMLElement>('a, button')];
+      const from = e.shiftKey ? els[0] : els[els.length - 1];
+      if (document.activeElement !== from && panel.current!.contains(document.activeElement)) return;
+      e.preventDefault();
+      (e.shiftKey ? els[els.length - 1] : els[0]).focus();
+    };
     document.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = '';

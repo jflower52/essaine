@@ -7,6 +7,10 @@ export const won = (n: number) => Math.round(n).toLocaleString('ko-KR') + '원';
 export const img = (id: string, w = 700, h?: number) =>
   id.startsWith('data:') ? id : `https://images.unsplash.com/photo-${id}?w=${w}${h ? `&h=${h}` : ''}&q=80&auto=format&fit=crop`;
 
+/** 상품 상세 큰 사진: 화면에 맞는 크기로 받음. 빌드 때 만드는 미리 받기(spa-fallback)와 같은 값을 써야 두 번 받지 않음 */
+export const shotSet = (id: string) => (id.startsWith('data:') ? undefined : [600, 800, 1000].map(w => `${img(id, w, Math.round((w * 4) / 3))} ${w}w`).join(', '));
+export const SHOT_SIZES = '(max-width: 767px) 100vw, 50vw';
+
 export const priceOf = (p: Product) => p.sale || p.price;
 export const saleRate = (p: Product) => Math.round((1 - p.sale / p.price) * 100);
 

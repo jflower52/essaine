@@ -28,11 +28,12 @@ export default function Search() {
 
   // 주소가 바뀌면(인기 검색어, 뒤로 가기) 입력칸과 분류를 맞춤
   useEffect(() => { setInput(term); setCate('all'); }, [term]);
-  useEffect(() => { if (!term) inputRef.current?.focus(); }, []);
 
   const words = term.split(/\s+/).filter(Boolean).map(norm);
   const hit = term ? demo.products().filter(p => words.every(w => keysOf(p).includes(w))) : [];
   useTitle(!term ? '검색' : hit.length ? `‘${term}’ 검색 결과` : `‘${term}’ 검색 결과 없음`);
+  // useTitle이 본문으로 포커스를 옮긴 뒤에 입력칸으로
+  useEffect(() => { if (!term) inputRef.current?.focus(); }, []);
 
   const counts: Record<string, number> = {};
   hit.forEach(p => { counts[p.cate] = (counts[p.cate] || 0) + 1; });
