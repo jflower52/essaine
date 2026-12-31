@@ -7,8 +7,8 @@ export const won = (n: number) => Math.round(n).toLocaleString('ko-KR') + '원';
 export const img = (id: string, w = 700, h?: number) =>
   id.startsWith('data:') ? id : `https://images.unsplash.com/photo-${id}?w=${w}${h ? `&h=${h}` : ''}&q=80&auto=format&fit=crop`;
 
-/** 상품 상세 큰 사진: 화면에 맞는 크기로 받음. 빌드 때 만드는 미리 받기(spa-fallback)와 같은 값을 써야 두 번 받지 않음 */
-export const shotSet = (id: string) => (id.startsWith('data:') ? undefined : [600, 800, 1000].map(w => `${img(id, w, Math.round((w * 4) / 3))} ${w}w`).join(', '));
+/** 화면에 맞는 크기로 받기(가로 폭 목록). 기본값은 상품 상세 큰 사진: 빌드 때 만드는 미리 받기(spa-fallback)와 같은 값을 써야 두 번 받지 않음 */
+export const shotSet = (id: string, widths = [600, 800, 1000]) => (id.startsWith('data:') ? undefined : widths.map(w => `${img(id, w, Math.round((w * 4) / 3))} ${w}w`).join(', '));
 export const SHOT_SIZES = '(max-width: 767px) 100vw, 50vw';
 
 export const priceOf = (p: Product) => p.sale || p.price;
@@ -56,6 +56,15 @@ export const isOver14 = (birth: string) => {
   d.setFullYear(d.getFullYear() - 14);
   return birth <= ymd(d);
 };
+const validDate = (v: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return false;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] && d < new Date() && +m[1] > 1900;
+};
+export const formatBirth = (v: string) => { const d = v.replace(/\D/g, '').slice(0, 8); return [d.slice(0, 4), d.slice(4, 6), d.slice(6)].filter(Boolean).join('-'); };
+/** 생년월일(선택) 검사: 회원가입 · 회원 정보 공통 */
+export const birthError = (v: string) => (!v ? '' : !validDate(v) ? '생년월일을 YYYY-MM-DD 형식으로 입력해 주세요.' : isOver14(v) ? '' : '만 14세 이상만 가입할 수 있습니다.');
 export const digits = (v: string, max: number) => v.replace(/\D/g, '').slice(0, max);
 
 export const RE = {

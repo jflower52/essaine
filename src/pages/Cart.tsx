@@ -24,7 +24,8 @@ function OptionEdit({ l, p }: { l: CartLine; p: Product }) {
   const save = (e: FormEvent) => {
     e.preventDefault();
     setOpen(false);
-    if (demo.cartOption(key, color, size)) toast('옵션을 바꿨습니다.');
+    const done = demo.cartOption(key, color, size);
+    if (done) toast(done === 'over' ? '같은 옵션과 합쳤습니다. 9개까지 담을 수 있어 9개로 맞췄습니다.' : '옵션을 바꿨습니다.');
     // 옵션이 바뀌면 줄이 새로 그려져서, 새 줄의 버튼으로 커서를 옮김
     setTimeout(() => document.getElementById(`opt-${lineKey({ id: l.id, color, size })}`)?.focus(), 0);
   };

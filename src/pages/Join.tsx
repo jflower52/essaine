@@ -4,7 +4,7 @@ import type { FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useDemo } from '../store/demoStore';
 import Field, { pwRules, PwRules } from '../components/Field';
-import { formatPhone, isOver14, RE } from '../lib/format';
+import { birthError, formatBirth, formatPhone, RE } from '../lib/format';
 import { focusFirst, useForm } from '../lib/useForm';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
@@ -17,14 +17,6 @@ const TERMS: [id: string, label: string, req: boolean, desc: string][] = [
 ];
 const ID_RE = /^[a-z0-9]{4,16}$/;
 const RESERVED = ['essaine', 'admin', 'test'];
-
-const validDate = (v: string) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
-  if (!m) return false;
-  const d = new Date(+m[1], +m[2] - 1, +m[3]);
-  return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] && d < new Date() && +m[1] > 1900;
-};
-const formatBirth = (v: string) => { const d = v.replace(/\D/g, '').slice(0, 8); return [d.slice(0, 4), d.slice(4, 6), d.slice(6)].filter(Boolean).join('-'); };
 
 export default function Join() {
   useTitle('회원가입');
@@ -48,7 +40,7 @@ export default function Join() {
     'j-name': v => (!v ? '이름을 입력해 주세요.' : RE.name.test(v) ? '' : '이름은 한글 또는 영문 2자 이상으로 입력해 주세요.'),
     'j-phone': v => (!v ? '휴대폰 번호를 입력해 주세요.' : RE.phone.test(v) ? '' : '휴대폰 번호를 정확히 입력해 주세요.'),
     'j-mail': v => (!v ? '이메일을 입력해 주세요.' : RE.mail.test(v) ? '' : '이메일 주소 형식을 확인해 주세요.'),
-    'j-birth': v => (!v ? '' : !validDate(v) ? '생년월일을 YYYY-MM-DD 형식으로 입력해 주세요.' : isOver14(v) ? '' : '만 14세 이상만 가입할 수 있습니다.'),
+    'j-birth': birthError,
   });
   const v = f.values;
   const reqOk = TERMS.filter(t => t[2]).every(([id]) => terms[id]);

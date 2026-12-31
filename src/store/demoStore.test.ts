@@ -348,8 +348,8 @@ describe('저장 · 기한 · 회원 정보', () => {
 
   test('비밀번호 변경 · 탈퇴는 지금 비밀번호가 맞아야 하고, 탈퇴하면 주문도 지워짐', () => {
     join();
-    expect(demo.changePassword('wrong', 'next1234!')).toBe(false);
-    expect(demo.changePassword('abcd1234!', 'next1234!')).toBe(true);
+    expect(demo.changePassword('wrong', 'next1234!')).not.toBe('');
+    expect(demo.changePassword('abcd1234!', 'next1234!')).toBe('');
     demo.setCheckout([jacket], 'buy');
     const a = { name: '새회원', phone: '010-0000-0000' };
     const o = demo.placeOrder({ user: 'newbie', items: [jacket], sum: calc([jacket]), pay: 'card', buyer: { ...a, mail: '' }, ship: { ...a, zip: '', a1: '', a2: '', memo: '' } })!;
@@ -360,5 +360,65 @@ describe('저장 · 기한 · 회원 정보', () => {
     expect(demo.user()).toBeNull();
     expect(demo.order(o.no)).toBeNull();
     expect(demo.login('newbie', 'next1234!')).toBeNull();
+  });
+
+  test('데모 계정의 비밀번호는 어느 길로도 바뀌지 않음', () => {
+    demo.reset();
+    demo.login('demo', 'demo1234');
+    expect(demo.changePassword('demo1234', 'next1234!')).toContain('데모 계정');
+    demo.setPassword('demo', 'next1234!');
+    expect(demo.login('demo', 'demo1234')).not.toBeNull();
+  });
+
+  test('한 옵션이 9개를 넘으면 9개로 맞추고 알림', () => {
+    demo.reset();
+    expect(demo.cartAdd([{ ...jacket, qty: 8 }])).toBe(false); // 예시로 1개가 담겨 있음
+    expect(demo.cartAdd([jacket])).toBe(true);
+    expect(demo.cart().find(c => c.id === 'jacket')!.qty).toBe(9);
+    demo.cartAdd([{ ...jacket, size: 'L' }]);
+    expect(demo.cartOption('jacket|샌드|L', '샌드', 'M')).toBe('over');
+  });
+
+  test('입금 전 취소는 환불이 아니고, 결제한 주문의 취소와 구분됨', () => {
+    demo.reset();
+    demo.adminLogin('admin', 'admin1234');
+    const [pay, ready] = (['pay', 'ready'] as const).map(s => demo.state.orders.find(o => o.state === s)!.no);
+    demo.adminCancel(pay);
+    demo.adminCancel(ready);
+    expect(demo.order(pay)!.unpaid).toBe('early');
+    expect(demo.order(ready)!.unpaid).toBeUndefined();
+  });
+
+  test('나중에 넣은 생년월일이 이번 달이면 바로 생일 쿠폰을 한 번 줌', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2027, 4, 3, 12));
+    join();
+    demo.updateUser({ birth: '2000-05-20' });
+    demo.updateUser({ birth: '2000-05-21' });
+    expect(demo.user()!.coupons.filter(c => c.id.startsWith('bday'))).toHaveLength(1);
+    vi.useRealTimers();
+  });
+
+  test('여러 상품을 산 주문: 상품마다 후기를 쓰고, 적립은 한 번, 숨긴 상품은 뺌', () => {
+    join();
+    const items = [jacket, { ...jacket, id: 'trench', color: '베이지' }];
+    demo.setCheckout(items, 'buy');
+    const a = { name: '새회원', phone: '010-0000-0000' };
+    const { no } = demo.placeOrder({ user: 'newbie', items, sum: calc(items), pay: 'card', buyer: { ...a, mail: '' }, ship: { ...a, zip: '', a1: '', a2: '', memo: '' } })!;
+    demo.adminLogin('admin', 'admin1234');
+    demo.advanceOrder(no, 'ready');
+    demo.advanceOrder(no, 'ship');
+    const left = () => demo.toReview(demo.order(no)!).map(i => i.id);
+    const write = (pid: string) => demo.addPost({ board: 'review', pid, title: '후기', body: '후기 내용입니다', cate: '', rating: 5, opt: '', orderNo: no, photos: [], secret: false, pw: '' });
+    expect(left()).toEqual(['jacket', 'trench']);
+    write('jacket');
+    expect(left()).toEqual(['trench']);
+    demo.saveProduct({ ...byId('trench')!, hidden: true });
+    expect(left()).toEqual([]);
+    demo.saveProduct({ ...byId('trench')!, hidden: false });
+    write('trench');
+    expect(left()).toEqual([]);
+    expect(demo.user()!.points).toBe(500);
+    demo.reset();
   });
 });

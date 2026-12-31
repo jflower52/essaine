@@ -1,9 +1,12 @@
 // 상품 카드: 목록 · 메인 · 추천 영역 공통
 import { Link } from 'react-router-dom';
 import type { Product } from '../data/types';
-import { img, saleRate, won } from '../lib/format';
+import { img, saleRate, shotSet, won } from '../lib/format';
 import { to } from '../lib/routes';
 import WishButton from './WishButton';
+
+const CARD = [400, 550, 700];
+const CARD_SIZES = '(max-width: 767px) calc(50vw - 26px), (max-width: 1024px) 33vw, 25vw';
 
 interface Props { p: Product; rank?: number }
 
@@ -16,8 +19,8 @@ export default function ProductCard({ p, rank }: Props) {
     <article className={`prd-card${p.soldout ? ' prd-card__soldout' : ''}`}>
       <Link to={to.product(p.id)} className="prd-card__thumb" data-rank={rank}>
         {badge && <span className="prd-card__badges"><span className={badgeClass(badge)}>{badge}</span></span>}
-        <img src={img(p.img, 700, 933)} alt={p.alt} width={700} height={933} loading="lazy" />
-        {p.hover && <img className="is-hover" src={img(p.hover, 700, 933)} alt="" width={700} height={933} loading="lazy" />}
+        <img sizes={CARD_SIZES} srcSet={shotSet(p.img, CARD)} src={img(p.img, 700, 933)} alt={p.alt} width={700} height={933} loading="lazy" />
+        {p.hover && <img className="is-hover" sizes={CARD_SIZES} srcSet={shotSet(p.hover, CARD)} src={img(p.hover, 700, 933)} alt="" width={700} height={933} loading="lazy" />}
       </Link>
       <WishButton id={p.id} />
       <div className="prd-card__meta">

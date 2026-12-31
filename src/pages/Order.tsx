@@ -58,7 +58,7 @@ function OrderForm({ items }: { items: { id: string; color: string; size: string
   const f = useForm({
     'o-name': u?.name || '', 'o-phone': u?.phone || '', 'o-mail': u?.mail || '', 'o-gpw': '',
     'r-name': u?.addr?.name || '', 'r-phone': u?.addr?.phone || '', 'r-zip': u?.addr?.zip || '', 'r-1': u?.addr?.a1 || '', 'r-2': u?.addr?.a2 || '',
-    'r-memo': '', 'o-depositor': '',
+    'r-memo': '', 'o-depositor': '', 'o-note': '',
   }, {
     'o-name': v => (RE.name.test(v) ? '' : '주문자 이름을 2자 이상 입력해 주세요.'),
     'o-phone': v => (RE.phone.test(v) ? '' : '휴대폰 번호를 정확히 입력해 주세요.'),
@@ -109,6 +109,7 @@ function OrderForm({ items }: { items: { id: string; color: string; size: string
       couponId: sum.coupon ? couponId : '',
       buyer: { name: t('o-name'), phone: t('o-phone'), mail: t('o-mail') },
       ship,
+      note: t('o-note'),
     });
     if (!order) return;
     navigate(to.orderDone(order.no), { replace: true, state: { fresh: true } });
@@ -121,6 +122,7 @@ function OrderForm({ items }: { items: { id: string; color: string; size: string
         <section className="ord-sec" aria-labelledby="ord-items-title">
           <h2 className="ord-sec__title" id="ord-items-title">주문 상품 <span className="t-muted">{items.length}개</span></h2>
           <OrderItems items={items} />
+          <Field label="요청사항 (선택)" autoComplete="off" maxLength={100} placeholder="예: 바지 기장을 2cm 줄여 주세요" hint="기장 수선은 무료입니다. 원하시는 길이를 적어 주세요." {...f.bind('o-note')} />
         </section>
 
         <section className="ord-sec" aria-labelledby="ord-buyer-title">

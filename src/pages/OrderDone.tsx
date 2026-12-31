@@ -9,7 +9,7 @@ import Steps from '../components/Steps';
 import { dot, maskPhone, toDate, won } from '../lib/format';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
-import { PAY_LABEL, STATE_LABEL } from '../lib/labels';
+import { cancelNote, PAY_LABEL, STATE_LABEL } from '../lib/labels';
 
 const BANK = '데모은행 000-000000-00-000 · 예금주 ESSAINE';
 
@@ -43,17 +43,19 @@ export default function OrderDone() {
   const cancel = () => {
     if (!window.confirm('주문을 취소할까요? 되돌릴 수 없습니다.')) return;
     if (!demo.cancelOrder(o.no, o.guestPw)) return;
-    toast('주문을 취소했습니다. 데모라 실제 환불은 없습니다.');
+    toast(`주문을 취소했습니다.${o.state === 'pay' ? '' : ' 데모라 실제 환불은 없습니다.'}`);
     box.current?.focus();
   };
   const due = toDate(o.date);
   due.setDate(due.getDate() + 3);
   const rows: [string, string][] = [
     ['주문번호', o.no], ['주문일', dot(o.date)], ['주문 상태', STATE_LABEL[o.state]], ['결제 수단', PAY_LABEL[o.pay] || o.pay],
+    ...(o.unpaid ? [['취소 사유', cancelNote(o)]] as [string, string][] : []),
     ...(o.state === 'pay' ? [['입금 계좌', BANK], ['입금자', o.depositor || o.buyer.name]] as [string, string][] : []),
     ['받는 분', `${o.ship.name} · ${maskPhone(o.ship.phone)}`],
     ['주소', `(${o.ship.zip}) ${o.ship.a1} ${o.ship.a2 || ''}`.trim()],
     ...(o.ship.memo ? [['배송 메모', o.ship.memo]] as [string, string][] : []),
+    ...(o.note ? [['요청사항', o.note]] as [string, string][] : []),
     ['상품 금액', won(o.sum.list)],
     ...(o.sum.disc ? [['상품 할인', '−' + won(o.sum.disc)]] as [string, string][] : []),
     ...(o.sum.coupon ? [['쿠폰 할인', '−' + won(o.sum.coupon)]] as [string, string][] : []),

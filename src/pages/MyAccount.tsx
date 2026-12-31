@@ -5,7 +5,7 @@ import type { User } from '../data/types';
 import { useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import Field, { pwRules, PwRules } from '../components/Field';
-import { formatPhone, maskPhone, RE } from '../lib/format';
+import { birthError, formatBirth, formatPhone, maskPhone, RE } from '../lib/format';
 import { focusFirst, useForm } from '../lib/useForm';
 
 const MODES = { info: '정보 수정', pw: '비밀번호 변경', leave: '회원 탈퇴' } as const;
@@ -42,16 +42,17 @@ const Actions = ({ close, label }: { close: () => void; label: string }) => (
 
 function InfoForm({ u, close }: FormProps) {
   const demo = useDemo();
-  const f = useForm({ 'm-name': u.name, 'm-phone': u.phone, 'm-mail': u.mail }, {
+  const f = useForm({ 'm-name': u.name, 'm-phone': u.phone, 'm-mail': u.mail, 'm-birth': u.birth ?? '' }, {
     'm-name': v => (RE.name.test(v) ? '' : '이름은 한글 또는 영문 2자 이상으로 입력해 주세요.'),
     'm-phone': v => (RE.phone.test(v) ? '' : '휴대폰 번호를 정확히 입력해 주세요.'),
     'm-mail': v => (RE.mail.test(v) ? '' : '이메일 주소 형식을 확인해 주세요.'),
+    'm-birth': birthError,
   });
   const save = (e: FormEvent) => {
     e.preventDefault();
     const bad = f.validate();
     if (bad.length) { focusFirst(bad); return; }
-    demo.updateUser({ name: f.values['m-name'].trim(), phone: f.values['m-phone'], mail: f.values['m-mail'].trim() });
+    demo.updateUser({ name: f.values['m-name'].trim(), phone: f.values['m-phone'], mail: f.values['m-mail'].trim(), birth: f.values['m-birth'] });
     close();
     toast('회원 정보를 저장했습니다.');
   };
@@ -61,6 +62,7 @@ function InfoForm({ u, close }: FormProps) {
         <Field label="이름" req autoFocus autoComplete="name" {...f.bind('m-name')} />
         <Field label="휴대폰 번호" req type="tel" autoComplete="tel" placeholder="010-0000-0000" inputMode="numeric" {...f.bind('m-phone', formatPhone)} />
         <Field label="이메일" req type="email" autoComplete="email" {...f.bind('m-mail')} />
+        <Field label="생년월일 (선택)" autoComplete="bday" placeholder="YYYY-MM-DD" hint="생일 달에 5,000원 쿠폰을 드립니다." inputMode="numeric" {...f.bind('m-birth', formatBirth)} />
       </div>
       <Actions close={close} label="저장" />
     </form>
@@ -69,7 +71,7 @@ function InfoForm({ u, close }: FormProps) {
 
 function PwForm({ u, close }: FormProps) {
   const demo = useDemo();
-  const [wrong, setWrong] = useState(false);
+  const [err, setErr] = useState('');
   const f = useForm({ 'm-cur': '', 'm-pw': '', 'm-pw2': '' }, {
     'm-cur': v => (v ? '' : '지금 비밀번호를 입력해 주세요.'),
     'm-pw': (v, all) => (!Object.values(pwRules(v, u.id)).every(Boolean) ? '비밀번호 조건을 모두 채워 주세요.' : v === all['m-cur'] ? '지금과 다른 비밀번호를 입력해 주세요.' : ''),
@@ -79,14 +81,15 @@ function PwForm({ u, close }: FormProps) {
     e.preventDefault();
     const bad = f.validate();
     if (bad.length) { focusFirst(bad); return; }
-    if (!demo.changePassword(f.values['m-cur'], f.values['m-pw'])) { setWrong(true); focusFirst(['m-cur']); return; }
+    const why = demo.changePassword(f.values['m-cur'], f.values['m-pw']);
+    if (why) { setErr(why); focusFirst(['m-cur']); return; }
     close();
     toast('비밀번호를 바꿨습니다.');
   };
   const cur = f.bind('m-cur');
   return (
     <form className="mform addr-form" noValidate onSubmit={save} aria-label={MODES.pw}>
-      <Field label="지금 비밀번호" req autoFocus type="password" autoComplete="current-password" reveal {...cur} error={cur.error || (wrong ? '비밀번호가 맞지 않습니다.' : '')} onChange={e => { cur.onChange(e); setWrong(false); }} />
+      <Field label="지금 비밀번호" req autoFocus type="password" autoComplete="current-password" reveal {...cur} error={cur.error || err} onChange={e => { cur.onChange(e); setErr(''); }} />
       <Field label="새 비밀번호" req type="password" autoComplete="new-password" reveal {...f.bind('m-pw')} />
       <PwRules pw={f.values['m-pw']} id={u.id} />
       <Field label="새 비밀번호 확인" req type="password" autoComplete="new-password" {...f.bind('m-pw2')} />

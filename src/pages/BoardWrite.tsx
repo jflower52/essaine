@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BOARD_NAMES, QNA_CATES as QCATES } from '../data/boardPosts';
-import { byId, useDemo } from '../store/demoStore';
+import { pickShown, useDemo } from '../store/demoStore';
 import { toast } from '../store/toast';
 import { StarIcon } from '../components/Icons';
 import { hash, won } from '../lib/format';
@@ -31,7 +31,7 @@ export default function BoardWrite() {
 
   // 상품 상세나 마이페이지에서 넘어오면 상품 · 주문을 미리 골라 둠
   const fromOrder = demo.myOrder(params.get('order'));
-  const f = useForm({ 'w-prd': byId(params.get('pid')) ? params.get('pid')! : '', 'w-title': '', 'w-body': '', 'w-pw': '' }, {
+  const f = useForm({ 'w-prd': pickShown([params.get('pid') ?? ''])[0]?.id ?? '', 'w-title': '', 'w-body': '', 'w-pw': '' }, {
     'w-prd': v => (board === 'review' && !v ? '후기를 남길 상품을 골라 주세요.' : ''),
     'w-title': v => (v.length < 2 ? '제목을 2자 이상 입력해 주세요.' : ''),
     'w-body': v => (v.length < 10 ? `내용을 10자 이상 입력해 주세요. (지금 ${v.length}자)` : /01[016789]-?\d{3,4}-?\d{4}/.test(v) ? '전화번호는 적지 말아 주세요. 필요하면 답변할 때 따로 확인합니다.' : ''),

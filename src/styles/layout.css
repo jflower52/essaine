@@ -69,7 +69,10 @@
 /* ---- 본문 바로가기 ---- */
 /* 화면을 옮길 때 스크립트로만 포커스를 받음 */
 #main:focus { outline: none; }
-.save-warn { position: sticky; top: 0; z-index: 150; margin: 0; padding: var(--s-3) var(--s-4); background: var(--c-accent); color: var(--c-paper); font-size: var(--fs-sm); text-align: center; }
+.save-warn { position: sticky; top: 0; z-index: 45; margin: 0; padding: var(--s-3) var(--s-4); background: var(--c-accent); color: var(--c-paper); font-size: var(--fs-sm); text-align: center; }
+.hd ~ .save-warn { top: var(--header-h); } /* 붙어 다니는 헤더 아래에 */
+.save-warn button { min-height: 24px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.save-warn :focus-visible { outline-color: var(--c-paper); }
 .skip { position: absolute; left: var(--s-4); top: -100px; z-index: 200; background: var(--c-ink); color: var(--c-paper); padding: var(--s-3) var(--s-4); font-size: var(--fs-sm); }
 .skip:focus { top: var(--s-3); }
 

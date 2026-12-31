@@ -6,7 +6,7 @@ import { isSizeOut, JACKET, SEED_REVIEWS, SIZES } from '../data/products';
 import { SEED_QNA } from '../data/board';
 import { qnaRows, reviewRows } from '../data/boardPosts';
 import type { CateSlug, Product } from '../data/types';
-import { byId, pickShown, useDemo } from '../store/demoStore';
+import { byId, pickShown, useDemo, FREE_SHIP, SHIP_FEE } from '../store/demoStore';
 import { toast } from '../store/toast';
 import ProductCard, { badgeClass, badgeOf } from '../components/ProductCard';
 import WishButton from '../components/WishButton';
@@ -45,13 +45,15 @@ function Gallery({ shots }: { shots: [string, string][] }) {
   const [swap, setSwap] = useState(false);
   const [shown, setShown] = useState(0);
   const x0 = useRef<number | null>(null);
+  const want = useRef(0); // 마지막에 고른 사진: 늦게 도착한 앞 사진이 덮어쓰지 않게
 
   const show = (i: number) => {
     if (i === cur) return;
     setCur(i);
+    want.current = i;
     setSwap(true);
     const im = new Image();
-    im.onload = () => { setShown(i); setSwap(false); };
+    im.onload = () => { if (want.current !== i) return; setShown(i); setSwap(false); };
     im.sizes = SHOT_SIZES;
     im.srcset = shotSet(shots[i][0]) ?? '';
     im.src = img(shots[i][0], 1000, 1333);
@@ -111,10 +113,10 @@ function OptionForm({ p, actionsRef }: { p: Product; actionsRef: React.RefObject
       navigate(to.order);
       return;
     }
-    demo.cartAdd(items);
+    const text = demo.cartAdd(items) ? '한 옵션은 9개까지 담을 수 있어 9개로 맞췄습니다.' : '장바구니에 담았습니다.';
     setPicked([]);
-    setMsg({ text: '장바구니에 담았습니다.', ok: true });
-    toast('장바구니에 담았습니다.', to.cart, '장바구니 보기');
+    setMsg({ text, ok: true });
+    toast(text, to.cart, '장바구니 보기');
   };
 
   return (
@@ -248,7 +250,7 @@ function ProductDetail({ p }: { p: Product }) {
 
               <dl className="buy__info">
                 <dt>적립금</dt><dd>{won(Math.floor((unit * rate) / 100))} ({rate}%{demo.user() ? '' : ', 회원 구매 시'})</dd>
-                <dt>배송</dt><dd>무료배송 · 평일 오후 2시 전 결제 시 당일 출고</dd>
+                <dt>배송</dt><dd>{unit >= FREE_SHIP ? '무료배송' : `배송비 ${won(SHIP_FEE)}(${won(FREE_SHIP)} 이상 무료)`} · 평일 오후 2시 전 결제 시 당일 출고</dd>
               </dl>
 
               <OptionForm p={p} actionsRef={actionsRef} />

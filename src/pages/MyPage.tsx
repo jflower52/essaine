@@ -11,7 +11,7 @@ import { digits, dot, formatPhone, img, maskPhone, RE, toDate, won } from '../li
 import { focusFirst, useForm } from '../lib/useForm';
 import { to } from '../lib/routes';
 import { useTitle } from '../lib/useTitle';
-import { STATE_LABEL } from '../lib/labels';
+import { cancelNote, STATE_LABEL } from '../lib/labels';
 import MyAccount from './MyAccount';
 
 const NAV: [href: string, label: string][] = [['#orders', '주문 내역'], ['#benefit', '쿠폰 · 적립금'], ['#wish', '관심상품'], ['#addr', '배송지 관리'], ['#account', '회원 정보']];
@@ -24,6 +24,7 @@ export default function MyPage() {
   const { hash } = useLocation();
   const u = demo.user();
   const [wasIn] = useState(!!u);
+  const cur = NAV.some(([h]) => h === hash) ? hash : '#orders';
   // 보던 중에 로그아웃했으면 메인으로, 로그인 없이 들어왔으면 로그인하고 돌아오게
   if (!u) return <Navigate to={wasIn ? to.home : to.login({ next: to.mypage(hash) })} replace />;
   return (
@@ -31,7 +32,7 @@ export default function MyPage() {
       <aside className="my__side" aria-label="마이페이지 메뉴">
         <p className="my__side-title">My page</p>
         <ul>
-          {NAV.map(([h, t], i) => <li key={h}><a href={h} aria-current={i === 0 ? 'true' : undefined}>{t}</a></li>)}
+          {NAV.map(([h, t]) => <li key={h}><a href={h} aria-current={h === cur ? 'true' : undefined}>{t}</a></li>)}
           <li><Link to={to.board('qna')}>1:1 문의</Link></li>
         </ul>
         <button className="btn btn--line btn--sm my__logout" type="button" onClick={() => { demo.logout(); navigate(to.home); }}>로그아웃</button>
@@ -55,7 +56,7 @@ function Hello({ u }: { u: User }) {
   const demo = useDemo();
   const g = demo.grade(u);
   const pct = g.next ? Math.min(99, Math.floor((g.spent / g.next[1]) * 100)) : 100;
-  const reviewable = demo.myOrders().filter(o => o.state === 'done' && !o.reviewed).length;
+  const reviewable = demo.myOrders().flatMap(demo.toReview).length;
   const stats: [label: string, href: string, n: string | number, unit: string][] = [
     ['적립금', '#benefit', u.points.toLocaleString('ko-KR'), '원'],
     ['쿠폰', '#benefit', u.coupons.filter(isCouponLive).length, '장'],
@@ -100,20 +101,24 @@ function Orders() {
   const cancel = (o: Order) => {
     const back = canReturn(o);
     if (!window.confirm(back ? '반품을 신청할까요? 되돌릴 수 없습니다.' : '주문을 취소할까요? 되돌릴 수 없습니다.')) return;
-    if (demo.cancelOrder(o.no)) setMsg(`${back ? '반품을 신청했습니다.' : '주문을 취소했습니다.'} 사용한 적립금과 쿠폰은 돌려 드렸고, 데모라 실제 ${back ? '회수와 환불' : '환불'}은 없습니다.`);
+    if (demo.cancelOrder(o.no)) setMsg(`${back ? '반품을 신청했습니다.' : '주문을 취소했습니다.'} 사용한 적립금과 쿠폰은 ${o.state === 'pay' ? '돌려 드렸습니다.' : `돌려 드렸고, 데모라 실제 ${back ? '회수와 환불' : '환불'}은 없습니다.`}`);
   };
   const action = (o: Order) => {
     if (o.state === 'ship') return <span className="t-sm t-muted">택배사 전달 완료</span>;
     if (o.state === 'pay' || o.state === 'ready') {
       return <button className="btn btn--line btn--sm" type="button" onClick={() => cancel(o)}>주문 취소</button>;
     }
-    if (o.state === 'cancel') return <span className="t-sm t-muted">환불 접수</span>;
+    if (o.state === 'cancel') return <span className="t-sm t-muted">{cancelNote(o)}</span>;
     if (o.state === 'return') return <span className="t-sm t-muted">회수 접수</span>;
+    const left = demo.toReview(o);
     return (
       <>
-        {o.reviewed
-          ? <span className="t-sm t-muted">후기 작성 완료</span>
-          : <Link className="btn btn--line btn--sm" to={to.write('review', { pid: o.items[0].id, order: o.no })}>후기 쓰기</Link>}
+        {left[0] && (
+          <Link className="btn btn--line btn--sm" aria-label={`${byId(left[0].id)!.name} 후기 쓰기${left.length > 1 ? `, 남은 후기 ${left.length}개` : ''}`} to={to.write('review', { pid: left[0].id, order: o.no })}>
+            후기 쓰기{left.length > 1 && ` (${left.length})`}
+          </Link>
+        )}
+        {o.reviewed && !left.length && <span className="t-sm t-muted">후기 작성 완료</span>}
         {canConfirm(o) && <button className="btn btn--text" type="button" onClick={() => confirm(o)}>구매 확정</button>}
         {canReturn(o) && <button className="btn btn--text" type="button" onClick={() => cancel(o)}>반품 신청</button>}
       </>

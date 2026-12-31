@@ -1,17 +1,11 @@
 // 푸터 · 데모 데이터 초기화
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { CATS } from '../data/products';
-import { demo } from '../store/demoStore';
 import { to } from '../lib/routes';
+import { useReset } from '../lib/useReset';
 
 export default function Footer() {
-  const navigate = useNavigate();
-  const reset = () => {
-    if (!window.confirm('장바구니, 회원, 주문, 게시글, 관리자가 고친 상품을 처음 상태로 되돌릴까요?')) return;
-    demo.reset();
-    navigate(to.home);
-    window.scrollTo({ top: 0 });
-  };
+  const reset = useReset();
   return (
     <footer className="ft">
       <div className="container">

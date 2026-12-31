@@ -61,6 +61,8 @@ const isOverdue = (o: Order) => o.state === 'pay' && o.date < daysFrom(-3);
 
 /** 관리자가 주문을 다음 단계로 넘기는 순서 */
 export const NEXT_STATE: Partial<Record<Order['state'], Order['state']>> = { pay: 'ready', ready: 'ship', ship: 'done' };
+/** 누구나 쓰는 데모 계정: 비밀번호 변경과 탈퇴를 막아 화면의 로그인 안내가 늘 맞게 함 */
+const DEMO = { id: 'demo', pw: hash('demo1234') };
 const ADMIN = { id: 'admin', pw: hash('admin1234') };
 
 /** 쿠폰 할인액: 정률은 10원 단위 내림 후 최대 금액까지, 정액은 그대로 */
@@ -94,7 +96,7 @@ const seed = (): DemoState => ({
   ],
   wish: [],
   users: [{
-    id: 'demo', pw: hash('demo1234'), name: '김소연', phone: '010-1234-5678', mail: 'demo@essaine.example', joined: daysFrom(-400),
+    ...DEMO, name: '김소연', phone: '010-1234-5678', mail: 'demo@essaine.example', joined: daysFrom(-400), bdayYear: ymd(new Date()).slice(0, 4),
     points: 12400,
     pointLog: [
       { d: daysFrom(-16), t: '구매 확정 · 울 캐시미어 라운드 니트', v: 1680 },
@@ -103,7 +105,7 @@ const seed = (): DemoState => ({
       { d: daysFrom(-73), t: '주문 시 사용', v: -3000 },
     ],
     coupons: [
-      { id: 'new10', name: '신규 회원 첫 구매 쿠폰', rate: 10, max: 30000, min: 0, until: daysFrom(30) },
+      { id: 'new10', name: '겨울 시즌 쿠폰', rate: 10, max: 30000, min: 0, until: daysFrom(30) },
       { id: 'bday', name: '생일 쿠폰', won: 5000, min: 70000, until: daysFrom(107) },
     ],
     addr: { name: '김소연', phone: '010-1234-5678', zip: '04700', a1: '서울 성동구 왕십리로', a2: '' },
@@ -144,6 +146,7 @@ const load = (): DemoState => {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null') as DemoState | null;
     if (s && s.v === 1) {
       products = mergeProducts(s.products);
+      s.users = s.users.map(u => (u.id === DEMO.id ? { ...u, pw: DEMO.pw } : u)); // 예전에 비밀번호를 바꾼 브라우저도 안내대로 로그인되게
       return s;
     }
   } catch { /* 깨진 데이터는 새로 만듦 */ }
@@ -204,8 +207,8 @@ const enter = (id: string) => {
 };
 
 /** 주문을 취소 · 반품으로 바꾸고, 회원이 쓴 적립금과 쿠폰을 돌려줌 */
-const undoOrder = (o: Order, state: 'cancel' | 'return') => {
-  S.orders = S.orders.map(x => (x.no === o.no ? { ...x, state } : x));
+const undoOrder = (o: Order, state: 'cancel' | 'return', late = false) => {
+  S.orders = S.orders.map(x => (x.no === o.no ? { ...x, state, ...(o.state === 'pay' && { unpaid: late ? 'late' as const : 'early' as const }) } : x));
   if (o.user && o.sum.point) {
     S.users = S.users.map(u => (u.id === o.user
       ? { ...u, points: u.points + o.sum.point, pointLog: [{ d: ymd(new Date()), t: state === 'return' ? '반품으로 돌려받음' : '주문 취소로 돌려받음', v: o.sum.point }, ...u.pointLog] }
@@ -221,7 +224,7 @@ const undoOrder = (o: Order, state: 'cancel' | 'return') => {
 /** 날짜가 지나 바뀌는 것: 입금 기한이 지난 주문 취소, 로그인해 둔 회원의 생일 쿠폰.
     shortcut: 사이트를 열 때만 확인, 며칠씩 켜 둔 탭까지 맞춰야 하면 타이머로 */
 const catchUp = () => {
-  S.orders.filter(isOverdue).forEach(o => undoOrder(o, 'cancel'));
+  S.orders.filter(isOverdue).forEach(o => undoOrder(o, 'cancel', true));
   const me = currentUser();
   if (me && withBirthday(me) !== me) {
     S.users = S.users.map(u => (u.id === S.me ? withBirthday(u) : u));
@@ -243,9 +246,12 @@ export const demo = {
   // ---- 장바구니 ----
   cart: (): CartLine[] => S.cart.filter(i => byId(i.id)),
   cartCount: () => S.cart.filter(i => byId(i.id)).length,
+  /** 담음. 한 옵션이 9개를 넘어 9개로 맞췄으면 true */
   cartAdd(items: LineItem[]) {
+    let over = false;
     items.forEach(it => {
       const hit = S.cart.find(c => lineKey(c) === lineKey(it));
+      if ((hit?.qty ?? 0) + it.qty > 9) over = true;
       if (hit) {
         hit.qty = Math.min(9, hit.qty + it.qty);
         hit.on = true;
@@ -254,13 +260,14 @@ export const demo = {
       }
     });
     commit();
+    return over;
   },
   cartSet(key: string, patch: Partial<Pick<CartLine, 'qty' | 'on'>>) {
     S.cart = S.cart.map(c => (lineKey(c) === key ? { ...c, ...patch } : c));
     commit();
   },
-  /** 담은 상품의 옵션을 바꿈. 같은 옵션이 이미 있으면 하나로 합침 */
-  cartOption(key: string, color: string, size: string) {
+  /** 담은 상품의 옵션을 바꿈. 같은 옵션이 이미 있으면 하나로 합침(9개를 넘어 9개로 맞췄으면 'over') */
+  cartOption(key: string, color: string, size: string): boolean | 'over' {
     const cur = S.cart.find(c => lineKey(c) === key);
     if (!cur) return false;
     const next = { ...cur, color, size };
@@ -269,7 +276,7 @@ export const demo = {
     if (same) next.qty = Math.min(9, cur.qty + same.qty);
     S.cart = S.cart.filter(c => c !== same).map(c => (c === cur ? next : c));
     commit();
-    return true;
+    return same && cur.qty + same.qty > 9 ? 'over' : true;
   },
   cartSetAll(on: boolean) {
     S.cart = S.cart.map(c => ({ ...c, on }));
@@ -322,21 +329,23 @@ export const demo = {
     return u;
   },
   setPassword(id: string, pw: string) {
+    if (id === DEMO.id) return;
     S.users = S.users.map(u => (u.id === id ? { ...u, pw: hash(pw) } : u));
     commit();
   },
-  /** 마이페이지에서 바꿀 때: 지금 비밀번호가 맞아야 함 */
+  /** 마이페이지에서 바꿀 때: 지금 비밀번호가 맞아야 함. 못 하면 이유를 돌려줌 */
   changePassword(cur: string, pw: string) {
     const u = currentUser();
-    if (!u || u.pw !== hash(cur)) return false;
+    if (!u || u.pw !== hash(cur)) return '비밀번호가 맞지 않습니다.';
+    if (u.id === DEMO.id) return '데모 계정의 비밀번호는 바꿀 수 없습니다. 새로 가입한 계정으로 해 보세요.';
     demo.setPassword(u.id, pw);
-    return true;
+    return '';
   },
   /** 회원 탈퇴: 회원 정보와 주문을 지움(같은 아이디로 다시 가입한 사람이 볼 수 없게). 못 하면 이유를 돌려줌 */
   leave(pw: string) {
     const u = currentUser();
     if (!u || u.pw !== hash(pw)) return '비밀번호가 맞지 않습니다.';
-    if (u.id === 'demo') return '데모 계정은 탈퇴할 수 없습니다. 새로 가입한 계정으로 해 보세요.';
+    if (u.id === DEMO.id) return '데모 계정은 탈퇴할 수 없습니다. 새로 가입한 계정으로 해 보세요.';
     if (demo.myOrders().some(o => ['pay', 'ready', 'ship'].includes(o.state))) return '진행 중인 주문이 있어 탈퇴할 수 없습니다. 배송이 끝나거나 주문을 취소한 뒤 다시 해 주세요.';
     S.users = S.users.filter(x => x.id !== u.id);
     S.orders = S.orders.filter(o => o.user !== u.id);
@@ -346,7 +355,7 @@ export const demo = {
     return '';
   },
   updateUser(patch: Partial<User>) {
-    S.users = S.users.map(u => (u.id === S.me ? { ...u, ...patch } : u));
+    S.users = S.users.map(u => (u.id === S.me ? withBirthday({ ...u, ...patch }) : u));
     commit();
   },
   grade(u: User) {
@@ -402,6 +411,12 @@ export const demo = {
   myOrders: () => S.orders.filter(o => o.user && o.user === S.me),
   /** 로그인한 회원 본인의 주문만: 주소로 받은 주문번호는 order()가 아니라 이걸로 찾음 */
   myOrder: (no: string | null) => demo.myOrders().find(o => o.no === no) || null,
+  /** 이 주문에서 아직 후기를 쓸 수 있는 상품: 숨긴 상품은 뺌. 후기 기록 없이 reviewed인 옛 예시 주문은 다 쓴 것으로 봄 */
+  toReview(o: Order): LineItem[] {
+    const done = S.posts.filter(p => p.board === 'review' && p.orderNo === o.no).map(p => p.pid);
+    if (o.state !== 'done' || (o.reviewed && !done.length)) return [];
+    return o.items.filter((i, n) => !done.includes(i.id) && !byId(i.id)?.hidden && o.items.findIndex(x => x.id === i.id) === n);
+  },
   /** 구매 확정: 배송 완료된 내 주문에 적립금을 한 번 줌 */
   confirmOrder(no: string) {
     const o = demo.myOrder(no);

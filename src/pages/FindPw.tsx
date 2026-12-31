@@ -39,6 +39,7 @@ export default function FindPw() {
     const t = (k: keyof typeof who.values) => who.values[k].trim();
     const u = demo.findUser(x => x.id === t('p-id') && x.name === t('p-name') && x.phone === t('p-phone'));
     if (!u) { setMsg('아이디, 이름, 휴대폰 번호가 일치하는 회원이 없습니다.'); return; }
+    if (u.id === 'demo') { setMsg('데모 계정의 비밀번호는 바꿀 수 없습니다. demo / demo1234로 로그인해 주세요.'); return; }
     setUserId(u.id);
     setStep('reset');
   };

@@ -7,7 +7,7 @@ export const BOARD_NAMES = { notice: '공지사항', journal: '저널', qna: '�
 export type BoardName = keyof typeof BOARD_NAMES;
 /** 상품 Q&A 분류: 글쓰기 선택지와 목록 필터가 같이 씀 */
 export const QNA_CATES = ['상품', '배송', '교환·반품', '기타'];
-export const isBoard = (b: string | null): b is BoardName => !!b && b in BOARD_NAMES;
+export const isBoard = (b: string | null): b is BoardName => !!b && Object.hasOwn(BOARD_NAMES, b);
 
 /** 목록용 후기: 이 브라우저에서 쓴 후기 + 예시 후기를 같은 모양으로 (게시판 · 상품 상세 공통) */
 export const reviewRows = (user: UserPost[], seed: SeedReview[]) => [

@@ -10,7 +10,7 @@ import Field from '../components/Field';
 import { LockIcon } from '../components/Icons';
 import OrderItems from '../components/OrderItems';
 import { dot, won, ymd } from '../lib/format';
-import { PAY_LABEL, STATE_LABEL } from '../lib/labels';
+import { cancelNote, PAY_LABEL, STATE_LABEL } from '../lib/labels';
 import { to } from '../lib/routes';
 import { focusFirst, useForm } from '../lib/useForm';
 import { useTitle } from '../lib/useTitle';
@@ -106,7 +106,7 @@ function Orders() {
   };
   const cancel = (o: Order) => {
     if (!window.confirm(`${o.buyer.name}님의 주문을 취소할까요? 되돌릴 수 없습니다.`)) return;
-    if (demo.adminCancel(o.no)) toast('주문을 취소했습니다. 데모라 실제 환불은 없습니다.');
+    if (demo.adminCancel(o.no)) toast(`주문을 취소했습니다.${o.state === 'pay' ? '' : ' 데모라 실제 환불은 없습니다.'}`);
   };
 
   return (
@@ -141,6 +141,8 @@ function Orders() {
                   <dt>받는 분</dt><dd>{o.ship.name} · {o.ship.phone}</dd>
                   <dt>주소</dt><dd>({o.ship.zip}) {o.ship.a1} {o.ship.a2}</dd>
                   {o.ship.memo && <><dt>배송 메모</dt><dd>{o.ship.memo}</dd></>}
+                  {o.note && <><dt>요청사항</dt><dd>{o.note}</dd></>}
+                  {o.unpaid && <><dt>취소 사유</dt><dd>{cancelNote(o)}</dd></>}
                   {o.pay === 'bank' && <><dt>입금자</dt><dd>{o.depositor}</dd></>}
                 </dl>
               </details>

@@ -88,6 +88,10 @@ export interface Order {
   coupon?: Coupon;
   buyer: { name: string; phone: string; mail: string };
   ship: Address & { memo: string };
+  /** 판매자에게 남긴 요청사항(기장 수선 등) */
+  note?: string;
+  /** 입금 전에 취소됨: 직접 취소(early) · 입금 기한이 지나 자동 취소(late). 환불할 돈이 없음 */
+  unpaid?: 'early' | 'late';
   reviewed: boolean;
   /** 구매 확정: 적립금을 받았고 반품할 수 없음 */
   confirmed?: boolean;
